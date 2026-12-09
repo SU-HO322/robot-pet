@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
@@ -34,9 +35,15 @@ from .gemini_service import generate_pet_reply
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
 
+logger = logging.getLogger(__name__)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    init_db()
+    try:
+        init_db()
+    except Exception as exc:
+        logger.error("Database initialization failed on startup: %s", exc)
     yield
 
 

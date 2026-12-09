@@ -3,7 +3,14 @@
   "builds": [
     {
       "src": "backend/app.py",
-      "use": "@vercel/python"
+      "use": "@vercel/python",
+      "config": {
+        "includeFiles": [
+          "backend/**",
+          "pet_engine/**",
+          "frontend/dist/**"
+        ]
+      }
     }
   ],
   "routes": [

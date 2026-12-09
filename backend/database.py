@@ -22,7 +22,7 @@ def get_connection(database_url: str | None = None) -> psycopg.Connection[dict[s
     dsn = database_url or DATABASE_URL
     if not dsn:
         raise RuntimeError("DATABASE_URL environment variable is not set.")
-    return psycopg.connect(dsn, row_factory=dict_row)
+    return psycopg.connect(dsn, row_factory=dict_row, connect_timeout=5)
 
 
 def init_db(database_url: str | None = None) -> None:
