@@ -3,57 +3,46 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TomoGPTchi — VOLT-7 Orbital Companion</title>
+  <title>TomoGPTchi — VOLT-7 AI Robot Companion</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=Geist:wght@400;600;700&family=Rajdhani:wght@400;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <!-- Cosmic Aurora & Starfield Backdrop -->
-  <div class="cosmos-backdrop" aria-hidden="true">
-    <div class="aurora-glow aurora-cyan"></div>
-    <div class="aurora-glow aurora-violet"></div>
-    <div class="aurora-glow aurora-magenta"></div>
-    <div class="stars-layer stars-sm"></div>
-    <div class="stars-layer stars-md"></div>
-    <div class="eclipse-horizon"></div>
-  </div>
-
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <span class="brand-eclipse" aria-hidden="true"></span>
+        <span class="brand-mark" aria-hidden="true"></span>
         <div>
           <h1>TomoGPTchi</h1>
-          <p class="subtitle">VOLT-7 orbital companion &bull; RoboFiesta PS3</p>
+          <p class="subtitle">VOLT-7 orbital companion &middot; RoboFiesta PS3</p>
         </div>
       </div>
-      <div class="topbar-actions">
-        <button id="lore-btn" class="btn btn-ghost" type="button">Lore &amp; specs</button>
+      <nav class="topbar-actions" aria-label="Workspace actions">
+        <button id="lore-btn" class="btn btn-secondary" type="button">Lore &amp; specs</button>
         <div id="user-pill" class="user-pill hidden">
           <span id="username-display"></span>
-          <button id="logout-btn" class="btn btn-ghost btn-sm" type="button">Log out</button>
+          <button id="logout-btn" class="btn btn-secondary btn-sm" type="button">Log out</button>
         </div>
-      </div>
+      </nav>
     </header>
 
     <!-- Auth Section -->
     <main id="auth-view" class="auth-view">
-      <section class="auth-card tilt-card">
-        <div class="auth-hero">
-          <div class="mini-bot-badge">VOLT-7 telemetry link</div>
-          <h2>Adopt your AI robot pet</h2>
-          <p>
-            Keep your pocket telemetry bot fed, charged, and entertained.
-            Stats decay in real time—even while you're logged out—and its Gemini AI
-            personality adapts to how you care for it.
-          </p>
-        </div>
+      <section class="auth-editorial">
+        <span class="eyebrow-pill">VOLT-7 telemetry edition</span>
+        <h2 class="hero-display">Adopt your <em>lively</em> AI robot pet.</h2>
+        <p class="hero-lead">
+          Feed, charge, and talk with an expressive orbital companion whose mood, eyes,
+          and Gemini AI personality respond to your care in real time.
+        </p>
+      </section>
 
+      <section class="auth-card" aria-label="Account sign in">
         <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
           <button id="tab-login" class="tab-btn active" type="button" role="tab" aria-selected="true">Log in</button>
           <button id="tab-signup" class="tab-btn" type="button" role="tab" aria-selected="false">Sign up</button>
@@ -102,7 +91,7 @@
             <strong>Instant judge access</strong>
             <p class="muted">Demo user: <code>demo</code> / <code>robofiesta2026</code></p>
           </div>
-          <button id="demo-login-btn" class="btn btn-accent" type="button">Demo login</button>
+          <button id="demo-login-btn" class="btn btn-secondary" type="button">Demo login</button>
         </div>
       </section>
     </main>
@@ -114,11 +103,11 @@
         <button id="dashboard-alert-close" class="alert-close" type="button" aria-label="Dismiss message">&times;</button>
       </div>
 
-      <section class="pet-stage-card tilt-card">
+      <section class="pet-stage-card" aria-label="VOLT-7 live habitat">
         <div class="pet-header">
           <div class="pet-title-row">
             <h2 id="pet-name-display">VOLT-7</h2>
-            <button id="rename-pet-btn" class="btn btn-ghost btn-sm" type="button" title="Rename pet">Rename</button>
+            <button id="rename-pet-btn" class="btn btn-secondary btn-sm" type="button" title="Rename pet">Rename</button>
           </div>
           <span id="expression-badge" class="status-badge" data-expression="happy">happy</span>
         </div>
@@ -133,17 +122,14 @@
             aria-label="New pet name"
             required
           />
-          <button id="rename-save-btn" class="btn btn-primary btn-sm" type="submit">Save</button>
-          <button id="rename-cancel-btn" class="btn btn-ghost btn-sm" type="button">Cancel</button>
+          <button id="rename-save-btn" class="btn btn-secondary btn-sm" type="submit">Save</button>
+          <button id="rename-cancel-btn" class="btn btn-secondary btn-sm" type="button">Cancel</button>
         </form>
 
         <div id="canvas-stage" class="canvas-stage" data-expression="happy">
-          <!-- 3D Orbital Rings & Floor Projection -->
-          <div class="eclipse-corona" aria-hidden="true"></div>
-          <div class="orbit-ring-3d" aria-hidden="true"></div>
-          <div class="stage-floor-glow" aria-hidden="true"></div>
+          <div class="stage-aura" aria-hidden="true"></div>
+          <div class="stage-ring" aria-hidden="true"></div>
 
-          <!-- Stage Corner Controls & Speech Bubble -->
           <button
             id="face-zoom-btn"
             class="stage-pill-btn"
@@ -156,7 +142,6 @@
 
           <div id="pet-speech-bubble" class="pet-speech-bubble hidden" role="status" aria-live="polite"></div>
 
-          <!-- Rounded Face-Zoom HUD Overlay (visible when zoomed in) -->
           <div id="face-zoom-hud" class="face-zoom-hud" aria-hidden="true">
             <div class="hud-reticle"></div>
             <div id="hud-telemetry-pills" class="hud-telemetry-pills"></div>
@@ -170,89 +155,71 @@
             class="pet-svg"
             data-expression="happy"
             role="img"
-            aria-label="Interactive VOLT-7 Robot Pet — click head, antennae, or core to interact"
+            aria-label="Interactive VOLT-7 robot pet — click head, antennae, or core to interact"
           >
             <defs>
               <linearGradient id="chassis-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#334155" />
-                <stop offset="48%" stop-color="#1e293b" />
-                <stop offset="100%" stop-color="#090f24" />
+                <stop offset="0%" stop-color="#F3F1EE" />
+                <stop offset="100%" stop-color="#9A9896" />
               </linearGradient>
-              <linearGradient id="ear-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#475569" />
-                <stop offset="100%" stop-color="#0f172a" />
-              </linearGradient>
-              <radialGradient id="visor-bg" cx="45%" cy="35%" r="75%">
-                <stop offset="0%" stop-color="#0f1b3d" />
-                <stop offset="100%" stop-color="#020416" />
-              </radialGradient>
-              <linearGradient id="visor-sheen-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="rgba(255,255,255,0)" />
-                <stop offset="45%" stop-color="rgba(255,255,255,0.16)" />
-                <stop offset="55%" stop-color="rgba(255,255,255,0.04)" />
-                <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+              <linearGradient id="visor-bg" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#161616" />
+                <stop offset="100%" stop-color="#161616" />
               </linearGradient>
               <clipPath id="visor-clip">
                 <rect x="92" y="84" width="136" height="82" rx="18" />
               </clipPath>
-              <filter id="oled-glow" x="-35%" y="-35%" width="170%" height="170%">
-                <feGaussianBlur stdDeviation="3.5" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
             </defs>
 
             <!-- Ground Shadow -->
-            <ellipse id="pet-shadow" cx="160" cy="256" rx="74" ry="13" fill="rgba(56, 189, 248, 0.3)" />
+            <ellipse id="pet-shadow" cx="160" cy="256" rx="74" ry="12" fill="rgba(255, 93, 34, 0.25)" />
 
             <g id="pet-rig">
-              <!-- Hover Thruster Plumes -->
+              <!-- Hover Pulse -->
               <g id="hover-thrusters" opacity="0.85">
-                <ellipse cx="132" cy="240" rx="14" ry="5" fill="rgba(56, 189, 248, 0.32)" />
-                <ellipse cx="188" cy="240" rx="14" ry="5" fill="rgba(56, 189, 248, 0.32)" />
+                <ellipse cx="132" cy="240" rx="14" ry="5" fill="rgba(255, 93, 34, 0.35)" />
+                <ellipse cx="188" cy="240" rx="14" ry="5" fill="rgba(255, 93, 34, 0.35)" />
               </g>
 
               <!-- Antennae (Interactive Hit Zone: boop) -->
-              <g id="antenna-left-group" class="pet-hitbox" data-hit="boop">
-                <line id="antenna-left-stem" x1="120" y1="68" x2="104" y2="30" stroke="#7dd3fc" stroke-width="4.5" stroke-linecap="round" />
-                <circle id="antenna-left-halo" cx="102" cy="26" r="14" fill="rgba(56, 189, 248, 0.28)" />
-                <circle id="antenna-left" cx="102" cy="26" r="7.5" fill="#38bdf8" filter="url(#oled-glow)" />
+              <g id="antenna-left-group" class="pet-hitbox" data-hit="boop" tabindex="0" role="button" aria-label="Boop left antenna">
+                <line id="antenna-left-stem" x1="120" y1="68" x2="104" y2="30" stroke="#9A9896" stroke-width="4.5" stroke-linecap="round" />
+                <circle id="antenna-left-halo" cx="102" cy="26" r="14" fill="rgba(255, 93, 34, 0.24)" />
+                <circle id="antenna-left" cx="102" cy="26" r="7.5" fill="#FF5D22" />
                 <circle cx="102" cy="26" r="18" fill="transparent" />
               </g>
-              <g id="antenna-right-group" class="pet-hitbox" data-hit="boop">
-                <line id="antenna-right-stem" x1="200" y1="68" x2="216" y2="30" stroke="#7dd3fc" stroke-width="4.5" stroke-linecap="round" />
-                <circle id="antenna-right-halo" cx="218" cy="26" r="14" fill="rgba(56, 189, 248, 0.28)" />
-                <circle id="antenna-right" cx="218" cy="26" r="7.5" fill="#38bdf8" filter="url(#oled-glow)" />
+              <g id="antenna-right-group" class="pet-hitbox" data-hit="boop" tabindex="0" role="button" aria-label="Boop right antenna">
+                <line id="antenna-right-stem" x1="200" y1="68" x2="216" y2="30" stroke="#9A9896" stroke-width="4.5" stroke-linecap="round" />
+                <circle id="antenna-right-halo" cx="218" cy="26" r="14" fill="rgba(255, 93, 34, 0.24)" />
+                <circle id="antenna-right" cx="218" cy="26" r="7.5" fill="#FF5D22" />
                 <circle cx="218" cy="26" r="18" fill="transparent" />
               </g>
 
-              <!-- Side Ears / 3D Pods -->
-              <rect x="55" y="103" width="19" height="46" rx="9" fill="url(#ear-grad)" stroke="#64748b" stroke-width="2" />
-              <rect x="246" y="103" width="19" height="46" rx="9" fill="url(#ear-grad)" stroke="#64748b" stroke-width="2" />
-              <circle cx="64" cy="126" r="3.5" fill="#38bdf8" filter="url(#oled-glow)" />
-              <circle cx="256" cy="126" r="3.5" fill="#38bdf8" filter="url(#oled-glow)" />
+              <!-- Side Ears -->
+              <rect x="55" y="103" width="19" height="46" rx="8" fill="#9A9896" stroke="#161616" stroke-width="2" />
+              <rect x="246" y="103" width="19" height="46" rx="8" fill="#9A9896" stroke="#161616" stroke-width="2" />
+              <circle cx="64" cy="126" r="3.5" fill="#FF5D22" />
+              <circle cx="256" cy="126" r="3.5" fill="#FF5D22" />
 
               <!-- Head / Chassis (Interactive Hit Zone: pet) -->
-              <g id="pet-head-hitbox" class="pet-hitbox" data-hit="pet">
+              <g id="pet-head-hitbox" class="pet-hitbox" data-hit="pet" tabindex="0" role="button" aria-label="Pet VOLT-7 visor">
                 <rect
                   id="chassis-frame"
                   x="74"
                   y="64"
                   width="172"
                   height="122"
-                  rx="34"
+                  rx="18"
                   fill="url(#chassis-grad)"
-                  stroke="#38bdf8"
-                  stroke-width="3.2"
-                />
-                <!-- Top specular rim -->
-                <path
-                  d="M 104 68 L 216 68"
-                  stroke="rgba(255, 255, 255, 0.28)"
+                  stroke="#FFFFFF"
                   stroke-width="2.5"
+                />
+                <path
+                  d="M 96 69 L 224 69"
+                  stroke="#FFFFFF"
+                  stroke-width="2"
                   stroke-linecap="round"
+                  opacity="0.7"
                 />
 
                 <!-- OLED Visor -->
@@ -264,20 +231,19 @@
                   height="82"
                   rx="18"
                   fill="url(#visor-bg)"
-                  stroke="#38bdf8"
-                  stroke-opacity="0.45"
+                  stroke="#9A9896"
                   stroke-width="2"
                 />
-                <ellipse id="visor-ambient" cx="160" cy="125" rx="58" ry="32" fill="rgba(56, 189, 248, 0.14)" />
+                <ellipse id="visor-ambient" cx="160" cy="125" rx="58" ry="32" fill="rgba(255, 93, 34, 0.14)" />
 
                 <!-- Blush Cheeks -->
                 <g id="pet-cheeks" opacity="0.55">
-                  <ellipse id="cheek-left" cx="110" cy="138" rx="9" ry="4.5" fill="#f472b6" />
-                  <ellipse id="cheek-right" cx="210" cy="138" rx="9" ry="4.5" fill="#f472b6" />
+                  <ellipse id="cheek-left" cx="110" cy="138" rx="9" ry="4.5" fill="#FF5D22" />
+                  <ellipse id="cheek-right" cx="210" cy="138" rx="9" ry="4.5" fill="#FF5D22" />
                 </g>
 
-                <!-- Eyes (tracked & animated by pet_canvas.js) -->
-                <g id="pet-eyes" filter="url(#oled-glow)">
+                <!-- Eyes -->
+                <g id="pet-eyes">
                   <g id="eye-left-group" transform="translate(130, 118)"></g>
                   <g id="eye-right-group" transform="translate(190, 118)"></g>
                 </g>
@@ -287,16 +253,15 @@
                   id="pet-mouth"
                   d="M 136 146 Q 160 158 184 146"
                   fill="none"
-                  stroke="#38bdf8"
+                  stroke="#FF5D22"
                   stroke-width="4"
                   stroke-linecap="round"
-                  filter="url(#oled-glow)"
                 />
 
                 <!-- Expression FX Overlays -->
                 <g id="pet-fx-layer"></g>
 
-                <!-- Animated Visor Glass Sheen -->
+                <!-- Visor Glass Reflection Sweep -->
                 <g clip-path="url(#visor-clip)" pointer-events="none">
                   <rect
                     id="visor-sheen"
@@ -305,28 +270,28 @@
                     width="54"
                     height="120"
                     transform="skewX(-22)"
-                    fill="url(#visor-sheen-grad)"
+                    fill="rgba(255, 255, 255, 0.12)"
                   />
                 </g>
               </g>
 
-              <!-- Lower Body / Hover Core (Interactive Hit Zone: tickle) -->
-              <g id="pet-core-hitbox" class="pet-hitbox" data-hit="tickle">
-                <rect x="108" y="190" width="104" height="44" rx="18" fill="url(#chassis-grad)" stroke="#64748b" stroke-width="2.6" />
-                <circle id="core-halo" cx="160" cy="212" r="17" fill="rgba(52, 211, 153, 0.28)" />
-                <circle id="core-led" cx="160" cy="212" r="10" fill="#34d399" filter="url(#oled-glow)" />
-                <path id="hover-beam" d="M 124 238 L 196 238" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" opacity="0.75" />
+              <!-- Lower Body / Core (Interactive Hit Zone: tickle) -->
+              <g id="pet-core-hitbox" class="pet-hitbox" data-hit="tickle" tabindex="0" role="button" aria-label="Tickle VOLT-7 core">
+                <rect x="108" y="190" width="104" height="44" rx="18" fill="url(#chassis-grad)" stroke="#FFFFFF" stroke-width="2" />
+                <circle id="core-halo" cx="160" cy="212" r="17" fill="rgba(255, 93, 34, 0.25)" />
+                <circle id="core-led" cx="160" cy="212" r="10" fill="#FF5D22" />
+                <path id="hover-beam" d="M 124 238 L 196 238" stroke="#FF5D22" stroke-width="4" stroke-linecap="round" opacity="0.8" />
               </g>
             </g>
           </svg>
         </div>
 
-        <!-- Tactile Interactive Pills -->
+        <!-- Tactile Interaction Pills -->
         <div class="interact-pills" aria-label="Direct robot interactions">
-          <button class="pill-interact" data-interact="pet" type="button">&#128075; Pet visor</button>
-          <button class="pill-interact" data-interact="boop" type="button">&#9889; Boop antenna</button>
-          <button class="pill-interact" data-interact="tickle" type="button">&#10024; Tickle core</button>
-          <button class="pill-interact" data-interact="status_scan" type="button">&#128269; Status scan</button>
+          <button class="pill-interact" data-interact="pet" type="button">Pet visor</button>
+          <button class="pill-interact" data-interact="boop" type="button">Boop antenna</button>
+          <button class="pill-interact" data-interact="tickle" type="button">Tickle core</button>
+          <button class="pill-interact" data-interact="status_scan" type="button">Status scan</button>
         </div>
 
         <!-- Telemetry Stats -->
@@ -371,20 +336,20 @@
           </div>
         </div>
 
-        <p id="stat-advice" class="stat-advice hidden"></p>
+        <p id="stat-advice" class="stat-advice hidden" role="status"></p>
 
-        <!-- Care Actions -->
+        <!-- Care Actions (Secondary Sculpted Action Cards — single primary CTA rule respected) -->
         <div class="care-actions">
           <button class="btn btn-care feed" data-action="feed" type="button">
-            <span class="care-btn-label">&#9889; Feed Byte-Berry</span>
+            <span class="care-btn-label">Feed Byte-Berry</span>
             <small>+28 fuel &bull; +6 mood</small>
           </button>
           <button class="btn btn-care charge" data-action="charge" type="button">
-            <span class="care-btn-label">&#128267; Solar charge</span>
+            <span class="care-btn-label">Solar charge</span>
             <small>+32 energy &bull; +5 mood</small>
           </button>
           <button class="btn btn-care play" data-action="play" type="button">
-            <span class="care-btn-label">&#127918; Play Holo-Fetch</span>
+            <span class="care-btn-label">Play Holo-Fetch</span>
             <small>+30 mood &bull; -14 energy</small>
           </button>
         </div>
@@ -392,8 +357,8 @@
         <p id="last-updated-text" class="muted tiny-note"></p>
       </section>
 
-      <!-- AI Chat & Activity Column -->
-      <section class="chat-card tilt-card">
+      <!-- AI Chat & Telemetry Column -->
+      <section class="chat-card" aria-label="Gemini neural link chat">
         <div class="chat-header">
           <div>
             <h3>Gemini neural link</h3>
@@ -435,7 +400,7 @@
     <div class="modal-card">
       <div class="modal-header">
         <h3 id="lore-title">VOLT-7 lore &amp; specs</h3>
-        <button id="close-lore-btn" class="btn btn-ghost btn-sm" type="button">Close</button>
+        <button id="close-lore-btn" class="btn btn-secondary btn-sm" type="button">Close</button>
       </div>
       <div id="lore-content" class="lore-content"></div>
     </div>

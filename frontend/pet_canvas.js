@@ -1,18 +1,27 @@
 /**
- * pet_canvas.js — Interactive SVG expression/eye-tracking/3D-zoom controller
- * and HiDPI Canvas particle animator for VOLT-7.
+ * pet_canvas.js — Lively SVG expression, cursor/focus eye-tracking, head-tilt,
+ * and HiDPI Canvas particle animator for VOLT-7 (strictly pinned to Askane tokens).
  */
 (function (global) {
   const SVG_NS = "http://www.w3.org/2000/svg";
 
+  // Askane 5-color palette: #161616, #FF5D22, #9A9896, #F3F1EE, #FFFFFF
+  const PALETTE = {
+    ink: "#161616",
+    accent: "#FF5D22",
+    muted: "#9A9896",
+    warm: "#F3F1EE",
+    white: "#FFFFFF",
+  };
+
   const EXPRESSION_THEMES = {
     ecstatic: {
-      color: "#34d399",
-      stroke: "#34d399",
-      halo: "rgba(52, 211, 153, 0.32)",
-      shadow: "rgba(52, 211, 153, 0.3)",
-      visorGlow: "rgba(52, 211, 153, 0.16)",
-      core: "#34d399",
+      color: PALETTE.accent,
+      stroke: PALETTE.white,
+      halo: "rgba(255, 93, 34, 0.35)",
+      shadow: "rgba(255, 93, 34, 0.35)",
+      visorGlow: "rgba(255, 93, 34, 0.22)",
+      core: PALETTE.accent,
       mouth: "M 130 142 Q 160 166 190 142",
       cheekOpacity: "0.75",
       antRotateL: "-8",
@@ -20,25 +29,25 @@
       eyeMode: "ecstatic",
     },
     happy: {
-      color: "#38bdf8",
-      stroke: "#38bdf8",
-      halo: "rgba(56, 189, 248, 0.28)",
-      shadow: "rgba(56, 189, 248, 0.28)",
-      visorGlow: "rgba(56, 189, 248, 0.14)",
-      core: "#34d399",
+      color: PALETTE.white,
+      stroke: PALETTE.white,
+      halo: "rgba(255, 93, 34, 0.26)",
+      shadow: "rgba(255, 93, 34, 0.28)",
+      visorGlow: "rgba(255, 255, 255, 0.1)",
+      core: PALETTE.accent,
       mouth: "M 136 146 Q 160 160 184 146",
-      cheekOpacity: "0.5",
+      cheekOpacity: "0.55",
       antRotateL: "0",
       antRotateR: "0",
       eyeMode: "happy",
     },
     neutral: {
-      color: "#7dd3fc",
-      stroke: "#60a5fa",
-      halo: "rgba(96, 165, 250, 0.22)",
-      shadow: "rgba(96, 165, 250, 0.2)",
-      visorGlow: "rgba(96, 165, 250, 0.09)",
-      core: "#38bdf8",
+      color: PALETTE.warm,
+      stroke: PALETTE.muted,
+      halo: "rgba(243, 241, 238, 0.18)",
+      shadow: "rgba(0, 0, 0, 0.35)",
+      visorGlow: "rgba(243, 241, 238, 0.08)",
+      core: PALETTE.warm,
       mouth: "M 138 148 L 182 148",
       cheekOpacity: "0",
       antRotateL: "0",
@@ -46,25 +55,25 @@
       eyeMode: "neutral",
     },
     hungry: {
-      color: "#fbbf24",
-      stroke: "#f59e0b",
-      halo: "rgba(251, 191, 36, 0.28)",
-      shadow: "rgba(249, 115, 22, 0.24)",
-      visorGlow: "rgba(251, 191, 36, 0.12)",
-      core: "#f59e0b",
+      color: PALETTE.accent,
+      stroke: PALETTE.accent,
+      halo: "rgba(255, 93, 34, 0.32)",
+      shadow: "rgba(255, 93, 34, 0.3)",
+      visorGlow: "rgba(255, 93, 34, 0.16)",
+      core: PALETTE.accent,
       mouth: "M 138 151 Q 149 144 160 151 Q 171 158 182 151",
       cheekOpacity: "0",
-      antRotateL: "-5",
-      antRotateR: "5",
+      antRotateL: "-6",
+      antRotateR: "6",
       eyeMode: "hungry",
     },
     sleepy: {
-      color: "#a5b4fc",
-      stroke: "#818cf8",
-      halo: "rgba(129, 140, 248, 0.22)",
-      shadow: "rgba(129, 140, 248, 0.18)",
-      visorGlow: "rgba(129, 140, 248, 0.1)",
-      core: "#6366f1",
+      color: PALETTE.muted,
+      stroke: PALETTE.muted,
+      halo: "rgba(154, 152, 150, 0.18)",
+      shadow: "rgba(0, 0, 0, 0.28)",
+      visorGlow: "rgba(154, 152, 150, 0.08)",
+      core: PALETTE.muted,
       mouth: "M 152 150 A 8 5 0 1 0 168 150 A 8 5 0 1 0 152 150",
       cheekOpacity: "0",
       antRotateL: "-10",
@@ -72,12 +81,12 @@
       eyeMode: "sleepy",
     },
     sad: {
-      color: "#60a5fa",
-      stroke: "#3b82f6",
-      halo: "rgba(96, 165, 250, 0.22)",
-      shadow: "rgba(96, 165, 250, 0.18)",
-      visorGlow: "rgba(96, 165, 250, 0.1)",
-      core: "#f59e0b",
+      color: PALETTE.muted,
+      stroke: PALETTE.muted,
+      halo: "rgba(154, 152, 150, 0.2)",
+      shadow: "rgba(0, 0, 0, 0.3)",
+      visorGlow: "rgba(154, 152, 150, 0.08)",
+      core: PALETTE.muted,
       mouth: "M 136 156 Q 160 142 184 156",
       cheekOpacity: "0",
       antRotateL: "-12",
@@ -85,12 +94,12 @@
       eyeMode: "sad",
     },
     critical: {
-      color: "#f87171",
-      stroke: "#ef4444",
-      halo: "rgba(248, 113, 113, 0.36)",
-      shadow: "rgba(239, 68, 68, 0.32)",
-      visorGlow: "rgba(239, 68, 68, 0.18)",
-      core: "#ef4444",
+      color: PALETTE.accent,
+      stroke: PALETTE.accent,
+      halo: "rgba(255, 93, 34, 0.35)",
+      shadow: "rgba(255, 93, 34, 0.35)",
+      visorGlow: "rgba(255, 93, 34, 0.22)",
+      core: PALETTE.accent,
       mouth: "M 134 155 L 147 146 L 160 155 L 173 146 L 186 155",
       cheekOpacity: "0",
       antRotateL: "6",
@@ -140,10 +149,16 @@
     const leftGroup = document.getElementById("eye-left-group");
     const rightGroup = document.getElementById("eye-right-group");
     if (leftGroup) {
-      leftGroup.setAttribute("transform", `translate(${(130 + eyeOffsetX).toFixed(2)}, ${(118 + eyeOffsetY).toFixed(2)})`);
+      leftGroup.setAttribute(
+        "transform",
+        `translate(${(130 + eyeOffsetX).toFixed(2)}, ${(118 + eyeOffsetY).toFixed(2)})`
+      );
     }
     if (rightGroup) {
-      rightGroup.setAttribute("transform", `translate(${(190 + eyeOffsetX).toFixed(2)}, ${(118 + eyeOffsetY).toFixed(2)})`);
+      rightGroup.setAttribute(
+        "transform",
+        `translate(${(190 + eyeOffsetX).toFixed(2)}, ${(118 + eyeOffsetY).toFixed(2)})`
+      );
     }
   }
 
@@ -174,29 +189,29 @@
             "stroke-width": "5",
             "stroke-linecap": "round",
           }),
-          svgEl("circle", { cx: 0, cy: -11, r: 2.2, fill: "#fde047" })
+          svgEl("circle", { cx: 0, cy: -11, r: 2.2, fill: PALETTE.white })
         );
         break;
 
       case "happy":
         nodes.push(
           svgEl("rect", { x: -11, y: -12, width: 22, height: 24, rx: 11, fill: color }),
-          svgEl("circle", { cx: -3.5, cy: -4.5, r: 3.5, fill: "#ffffff", opacity: "0.92" }),
-          svgEl("circle", { cx: 4, cy: 3.5, r: 1.8, fill: "#ffffff", opacity: "0.65" })
+          svgEl("circle", { cx: -3.5, cy: -4.5, r: 3.5, fill: PALETTE.accent }),
+          svgEl("circle", { cx: 4, cy: 3.5, r: 1.8, fill: PALETTE.warm, opacity: "0.8" })
         );
         break;
 
       case "neutral":
         nodes.push(
           svgEl("rect", { x: -10, y: -9, width: 20, height: 18, rx: 8, fill: color }),
-          svgEl("circle", { cx: -3, cy: -3, r: 2.6, fill: "#ffffff", opacity: "0.85" })
+          svgEl("circle", { cx: -3, cy: -3, r: 2.6, fill: PALETTE.ink, opacity: "0.7" })
         );
         break;
 
       case "hungry":
         nodes.push(
           svgEl("circle", { cx: 0, cy: 1, r: 10.5, fill: color }),
-          svgEl("circle", { cx: -3, cy: -3, r: 3.2, fill: "#ffffff", opacity: "0.85" }),
+          svgEl("circle", { cx: -3, cy: -3, r: 3.2, fill: PALETTE.white, opacity: "0.9" }),
           svgEl("path", {
             d: side === "left" ? "M -12 -11 L 10 -15" : "M -10 -15 L 12 -11",
             fill: "none",
@@ -222,7 +237,7 @@
             stroke: color,
             "stroke-width": "2",
             "stroke-linecap": "round",
-            opacity: "0.45",
+            opacity: "0.5",
           })
         );
         break;
@@ -230,11 +245,11 @@
       case "sad":
         nodes.push(
           svgEl("ellipse", { cx: 0, cy: 2, rx: 10, ry: 9, fill: color }),
-          svgEl("circle", { cx: -2.5 * dir, cy: -1.5, r: 2.5, fill: "#ffffff", opacity: "0.8" }),
+          svgEl("circle", { cx: -2.5 * dir, cy: -1.5, r: 2.5, fill: PALETTE.white, opacity: "0.85" }),
           svgEl("path", {
             d: side === "left" ? "M -12 -8 L 11 -13" : "M -11 -13 L 12 -8",
             fill: "none",
-            stroke: "#040822",
+            stroke: PALETTE.ink,
             "stroke-width": "6",
             "stroke-linecap": "round",
           })
@@ -280,11 +295,11 @@
       items.push(
         svgEl("path", {
           d: "M 108 98 L 110 103 L 115 105 L 110 107 L 108 112 L 106 107 L 101 105 L 106 103 Z",
-          fill: "#fde047",
+          fill: PALETTE.white,
         }),
         svgEl("path", {
           d: "M 212 96 L 214 100 L 218 102 L 214 104 L 212 108 L 210 104 L 206 102 L 210 100 Z",
-          fill: "#6ee7b7",
+          fill: PALETTE.accent,
         })
       );
     } else if (expression === "sleepy") {
@@ -293,8 +308,8 @@
         y: 102,
         fill: theme.color,
         "font-size": "13",
-        "font-weight": "700",
-        "font-family": "sans-serif",
+        "font-weight": "600",
+        "font-family": "Figtree, sans-serif",
       });
       z1.textContent = "z";
       const z2 = svgEl("text", {
@@ -302,8 +317,8 @@
         y: 93,
         fill: theme.color,
         "font-size": "10",
-        "font-weight": "700",
-        "font-family": "sans-serif",
+        "font-weight": "600",
+        "font-family": "Figtree, sans-serif",
         opacity: "0.75",
       });
       z2.textContent = "z";
@@ -312,7 +327,7 @@
       items.push(
         svgEl("path", {
           d: "M 122 132 Q 118 140 122 143 Q 126 140 122 132 Z",
-          fill: "#93c5fd",
+          fill: PALETTE.warm,
           opacity: "0.9",
         })
       );
@@ -321,14 +336,14 @@
         svgEl("path", {
           d: "M 206 135 Q 212 132 216 137",
           fill: "none",
-          stroke: "#fbbf24",
+          stroke: PALETTE.accent,
           "stroke-width": "2.2",
           "stroke-linecap": "round",
         }),
         svgEl("path", {
           d: "M 204 142 Q 211 139 216 144",
           fill: "none",
-          stroke: "#fbbf24",
+          stroke: PALETTE.accent,
           "stroke-width": "2.2",
           "stroke-linecap": "round",
           opacity: "0.75",
@@ -339,7 +354,7 @@
         svgEl("path", {
           d: "M 160 89 L 167 101 L 153 101 Z",
           fill: "none",
-          stroke: "#fca5a5",
+          stroke: PALETTE.accent,
           "stroke-width": "2",
           "stroke-linejoin": "round",
         }),
@@ -348,11 +363,11 @@
           y1: 93,
           x2: 160,
           y2: 97,
-          stroke: "#fca5a5",
+          stroke: PALETTE.accent,
           "stroke-width": "2",
           "stroke-linecap": "round",
         }),
-        svgEl("circle", { cx: 160, cy: 99, r: 0.9, fill: "#fca5a5" })
+        svgEl("circle", { cx: 160, cy: 99, r: 0.9, fill: PALETTE.accent })
       );
     }
 
@@ -389,8 +404,8 @@
     }
     if (core) core.setAttribute("fill", theme.core);
     if (coreHalo) coreHalo.setAttribute("fill", theme.halo);
-    if (antL) antL.setAttribute("fill", theme.color);
-    if (antR) antR.setAttribute("fill", theme.color);
+    if (antL) antL.setAttribute("fill", theme.core);
+    if (antR) antR.setAttribute("fill", theme.core);
     if (antLHalo) antLHalo.setAttribute("fill", theme.halo);
     if (antRHalo) antRHalo.setAttribute("fill", theme.halo);
     if (antLGroup) antLGroup.setAttribute("transform", `rotate(${theme.antRotateL} 120 68)`);
@@ -399,7 +414,7 @@
     if (visorAmbient) visorAmbient.setAttribute("fill", theme.visorGlow);
     if (shadow) shadow.setAttribute("fill", theme.shadow);
     if (cheeks) cheeks.setAttribute("opacity", theme.cheekOpacity);
-    if (hoverBeam) hoverBeam.setAttribute("stroke", theme.stroke);
+    if (hoverBeam) hoverBeam.setAttribute("stroke", theme.core);
 
     updateEyes();
     updateFxLayer(currentExpression, theme);
@@ -451,7 +466,7 @@
         x: canvasW / 2,
         y: canvasH * 0.44,
         shape: "ring",
-        color: "#38bdf8",
+        color: PALETTE.accent,
         size: 16,
         maxRadius: 92,
         decay: 0.03,
@@ -513,7 +528,7 @@
           decay: 0.022,
           size: 4,
           shape: "circle",
-          color: "#38bdf8",
+          color: PALETTE.accent,
           rotation: Math.random() * Math.PI * 2,
           vr: (Math.random() - 0.5) * 0.14,
           maxRadius: 65,
@@ -528,12 +543,12 @@
     resizeCanvas();
     const cx = canvasW / 2;
     const cy = canvasH / 2;
+    const colors = [PALETTE.accent, PALETTE.white, PALETTE.warm, PALETTE.muted];
 
     if (action === "feed") {
-      const colors = ["#f97316", "#facc15", "#fb923c", "#fde047"];
-      spawnParticle({ x: cx, y: cy + 8, shape: "ring", color: "#fb923c", size: 10, maxRadius: 78, decay: 0.032 });
-      for (let i = 0; i < 26; i++) {
-        const angle = (Math.PI * 2 * i) / 26 + Math.random() * 0.25;
+      spawnParticle({ x: cx, y: cy + 8, shape: "ring", color: PALETTE.accent, size: 10, maxRadius: 78, decay: 0.032 });
+      for (let i = 0; i < 24; i++) {
+        const angle = (Math.PI * 2 * i) / 24 + Math.random() * 0.25;
         const speed = 1.6 + Math.random() * 2.8;
         spawnParticle({
           x: cx + (Math.random() - 0.5) * 24,
@@ -543,7 +558,7 @@
           gravity: 0.055,
           size: 3.5 + Math.random() * 3.5,
           shape: i % 3 === 0 ? "plus" : i % 2 === 0 ? "square" : "circle",
-          color: colors[i % colors.length],
+          color: colors[i % 2],
           decay: 0.02,
         });
       }
@@ -551,11 +566,10 @@
     }
 
     if (action === "charge") {
-      const colors = ["#38bdf8", "#22d3ee", "#fde047", "#bae6fd"];
-      spawnParticle({ x: cx, y: cy + 32, shape: "ring", color: "#38bdf8", size: 8, maxRadius: 90, decay: 0.028 });
-      spawnParticle({ x: cx, y: cy - 35, shape: "ring", color: "#22d3ee", size: 6, maxRadius: 65, decay: 0.034 });
-      for (let i = 0; i < 28; i++) {
-        const angle = (Math.PI * 2 * i) / 28 + Math.random() * 0.2;
+      spawnParticle({ x: cx, y: cy + 32, shape: "ring", color: PALETTE.accent, size: 8, maxRadius: 90, decay: 0.028 });
+      spawnParticle({ x: cx, y: cy - 35, shape: "ring", color: PALETTE.white, size: 6, maxRadius: 65, decay: 0.034 });
+      for (let i = 0; i < 26; i++) {
+        const angle = (Math.PI * 2 * i) / 26 + Math.random() * 0.2;
         const speed = 2.0 + Math.random() * 3.2;
         spawnParticle({
           x: cx + (Math.random() - 0.5) * 32,
@@ -565,7 +579,7 @@
           gravity: -0.015,
           size: 4 + Math.random() * 3.5,
           shape: i % 2 === 0 ? "bolt" : "diamond",
-          color: colors[i % colors.length],
+          color: colors[i % 3],
           decay: 0.024,
         });
       }
@@ -573,8 +587,7 @@
     }
 
     if (action === "love") {
-      const colors = ["#f472b6", "#fb7185", "#fde047", "#38bdf8"];
-      spawnParticle({ x: cx, y: cy - 10, shape: "ring", color: "#f472b6", size: 10, maxRadius: 76, decay: 0.03 });
+      spawnParticle({ x: cx, y: cy - 10, shape: "ring", color: PALETTE.accent, size: 10, maxRadius: 76, decay: 0.03 });
       for (let i = 0; i < 18; i++) {
         const angle = (Math.PI * 2 * i) / 18 + Math.random() * 0.2;
         const speed = 1.4 + Math.random() * 2.2;
@@ -586,17 +599,16 @@
           gravity: 0.02,
           size: 4 + Math.random() * 3,
           shape: i % 2 === 0 ? "star" : "circle",
-          color: colors[i % colors.length],
+          color: colors[i % 3],
           decay: 0.018,
         });
       }
       return;
     }
 
-    const colors = ["#a855f7", "#ec4899", "#34d399", "#38bdf8"];
-    spawnParticle({ x: cx, y: cy, shape: "ring", color: "#ec4899", size: 10, maxRadius: 88, decay: 0.03 });
-    for (let i = 0; i < 30; i++) {
-      const angle = (Math.PI * 2 * i) / 30 + Math.random() * 0.22;
+    spawnParticle({ x: cx, y: cy, shape: "ring", color: PALETTE.white, size: 10, maxRadius: 88, decay: 0.03 });
+    for (let i = 0; i < 28; i++) {
+      const angle = (Math.PI * 2 * i) / 28 + Math.random() * 0.22;
       const speed = 1.8 + Math.random() * 3.2;
       spawnParticle({
         x: cx,
@@ -613,7 +625,7 @@
   }
 
   function maybeSpawnAmbient(timestamp) {
-    if (timestamp - lastAmbientSpawn < 650) return;
+    if (timestamp - lastAmbientSpawn < 700) return;
     lastAmbientSpawn = timestamp;
 
     if (currentExpression === "ecstatic") {
@@ -625,7 +637,7 @@
         gravity: 0,
         size: 3.5,
         shape: "star",
-        color: "#34d399",
+        color: PALETTE.accent,
         decay: 0.016,
       });
     } else if (currentExpression === "sleepy") {
@@ -637,7 +649,7 @@
         gravity: 0,
         size: 11,
         shape: "textZ",
-        color: "#a5b4fc",
+        color: PALETTE.muted,
         decay: 0.012,
       });
     } else if (currentExpression === "critical") {
@@ -649,7 +661,7 @@
         gravity: 0.02,
         size: 3.2,
         shape: "bolt",
-        color: "#f87171",
+        color: PALETTE.accent,
         decay: 0.035,
       });
     }
@@ -715,7 +727,7 @@
       ctx.stroke();
     } else if (p.shape === "textZ") {
       ctx.rotate(-p.rotation);
-      ctx.font = `700 ${Math.round(p.size)}px sans-serif`;
+      ctx.font = `600 ${Math.round(p.size)}px Figtree, sans-serif`;
       ctx.fillText("Z", 0, 0);
     } else {
       ctx.beginPath();
@@ -726,7 +738,6 @@
   }
 
   function tickParticles(timestamp) {
-    // Smooth eye-tracking interpolation
     eyeOffsetX += (targetEyeX - eyeOffsetX) * 0.16;
     eyeOffsetY += (targetEyeY - eyeOffsetY) * 0.16;
     if (Math.abs(targetEyeX - eyeOffsetX) > 0.02 || Math.abs(targetEyeY - eyeOffsetY) > 0.02) {
@@ -754,48 +765,54 @@
     requestAnimationFrame(tickParticles);
   }
 
-  function initPointerTracking() {
+  function lookTowardPoint(clientX, clientY) {
     const stage = document.getElementById("canvas-stage");
     const svg = document.getElementById("pet-svg");
+    if (!stage || !svg) return;
 
-    if (stage && svg) {
+    const rect = stage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const nx = Math.max(-1, Math.min(1, (clientX - cx) / (rect.width * 0.65)));
+    const ny = Math.max(-1, Math.min(1, (clientY - cy) / (rect.height * 0.65)));
+
+    targetEyeX = nx * 6;
+    targetEyeY = ny * 4;
+
+    if (!isZoomed) {
+      svg.style.setProperty("--bot-rx", `${(-ny * 7).toFixed(2)}deg`);
+      svg.style.setProperty("--bot-ry", `${(nx * 9).toFixed(2)}deg`);
+    }
+  }
+
+  function resetLook() {
+    const svg = document.getElementById("pet-svg");
+    targetEyeX = 0;
+    targetEyeY = 0;
+    if (svg) {
+      svg.style.setProperty("--bot-rx", "0deg");
+      svg.style.setProperty("--bot-ry", "0deg");
+    }
+  }
+
+  function initPointerAndFocusTracking() {
+    const stage = document.getElementById("canvas-stage");
+    if (stage) {
       stage.addEventListener("pointermove", (e) => {
-        const rect = stage.getBoundingClientRect();
-        const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-
-        targetEyeX = Math.max(-6, Math.min(6, nx * 6));
-        targetEyeY = Math.max(-4, Math.min(4, ny * 4));
-
-        if (!isZoomed) {
-          svg.style.setProperty("--bot-rx", `${(-ny * 8).toFixed(2)}deg`);
-          svg.style.setProperty("--bot-ry", `${(nx * 10).toFixed(2)}deg`);
-        }
+        lookTowardPoint(e.clientX, e.clientY);
       });
-
-      stage.addEventListener("pointerleave", () => {
-        targetEyeX = 0;
-        targetEyeY = 0;
-        svg.style.setProperty("--bot-rx", "0deg");
-        svg.style.setProperty("--bot-ry", "0deg");
-      });
+      stage.addEventListener("pointerleave", resetLook);
     }
 
-    // Subtle 3D tilt on glass cards (respects reduced motion)
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    document.querySelectorAll(".tilt-card").forEach((card) => {
-      card.addEventListener("pointermove", (e) => {
-        if (e.pointerType === "touch") return;
-        const rect = card.getBoundingClientRect();
-        const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-        card.style.setProperty("--tilt-x", `${(-ny * 2.2).toFixed(2)}deg`);
-        card.style.setProperty("--tilt-y", `${(nx * 2.2).toFixed(2)}deg`);
-      });
-      card.addEventListener("pointerleave", () => {
-        card.style.setProperty("--tilt-x", "0deg");
-        card.style.setProperty("--tilt-y", "0deg");
-      });
+    // Track keyboard focus across dashboard controls so VOLT-7 glances toward focus
+    document.addEventListener("focusin", (e) => {
+      const target = e.target;
+      if (!target || typeof target.getBoundingClientRect !== "function") return;
+      const dashboard = document.getElementById("dashboard-view");
+      if (!dashboard || dashboard.classList.contains("hidden")) return;
+      const r = target.getBoundingClientRect();
+      lookTowardPoint(r.left + r.width / 2, r.top + r.height / 2);
     });
   }
 
@@ -809,7 +826,7 @@
     }
 
     setExpression(currentExpression);
-    initPointerTracking();
+    initPointerAndFocusTracking();
 
     setInterval(() => {
       if (currentExpression === "sleepy") return;

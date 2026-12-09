@@ -211,7 +211,8 @@
     logs.forEach((log) => {
       const li = document.createElement("li");
       const time = new Date(log.created_at).toLocaleTimeString();
-      li.textContent = `${time} — ${log.action.toUpperCase()} (Fuel ${Math.round(log.hunger_after)}%, Energy ${Math.round(log.energy_after)}%, Mood ${Math.round(log.mood_after)}%)`;
+      const actionLabel = log.action.charAt(0).toUpperCase() + log.action.slice(1).toLowerCase();
+      li.textContent = `${time} — ${actionLabel} (Fuel ${Math.round(log.hunger_after)}%, Energy ${Math.round(log.energy_after)}%, Mood ${Math.round(log.mood_after)}%)`;
       careLogList.appendChild(li);
     });
   }
@@ -304,6 +305,13 @@
         const kind = zone.dataset.hit || "pet";
         triggerInteraction(kind);
       });
+      zone.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          const kind = zone.dataset.hit || "pet";
+          triggerInteraction(kind);
+        }
+      });
     });
 
     document.querySelectorAll(".pill-interact").forEach((pill) => {
@@ -359,6 +367,8 @@
           });
           renderPet(data.pet);
           renderCareLogs(data.care_logs);
+          const careReactMap = { feed: "pet", charge: "boop", play: "tickle" };
+          window.PetCanvas.react(careReactMap[action] || "pet");
           window.PetCanvas.burst(action);
           showSpeechBubble(careReactions[action] || "*chirp!* Care complete!");
         } catch (err) {
