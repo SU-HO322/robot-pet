@@ -42,7 +42,7 @@ Designed so 3 teammates can work in parallel with minimal merge conflicts:
 
 - **Backend:** Python 3.14, FastAPI, Uvicorn, Pydantic, PyJWT
 - **Database:** SQLite (`data/tomogptchi.db`)
-- **AI:** Google Gemini API (`google-genai`, default `gemini-2.5-flash`)
+- **AI:** Google Gemini API (`google-genai`, default `gemini-3.5-flash-lite`)
 - **Frontend:** Vanilla HTML5, CSS3, JavaScript, SVG + HTML5 Canvas
 
 ---
