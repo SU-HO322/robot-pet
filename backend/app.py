@@ -19,7 +19,7 @@ from pet_engine import (
     apply_care_action,
     calculate_decayed_stats,
 )
-from pet_engine.state import utc_now_iso
+from pet_engine.state import clamp_stat, derive_expression, utc_now_iso
 
 from .auth import (
     create_access_token,
@@ -82,6 +82,56 @@ class RenamePetRequest(BaseModel):
 
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=500)
+
+
+class InteractRequest(BaseModel):
+    interaction: Literal["pet", "boop", "tickle", "status_scan"]
+
+
+_STATUS_KEYWORDS = (
+    "status",
+    "how are you",
+    "how r u",
+    "how do you feel",
+    "how's your",
+    "hows your",
+    "telemetry",
+    "stats",
+    "sensor",
+    "battery",
+    "fuel",
+    "hunger",
+    "energy",
+    "mood",
+    "health",
+    "diagnos",
+    "scan",
+    "checkup",
+    "check-up",
+    "vital",
+)
+
+_CHIRP_KEYWORDS = (
+    "hello",
+    "hi ",
+    "hey",
+    "good bot",
+    "cute",
+    "pet ",
+    "boop",
+    "hug",
+    "love you",
+)
+
+
+def _detect_chat_cue(message: str) -> tuple[bool, str | None]:
+    """Detect whether a chat prompt warrants zooming into VOLT-7's face or a chirp cue."""
+    normalized = f" {message.strip().lower()} "
+    if any(kw in normalized for kw in _STATUS_KEYWORDS):
+        return True, "status_zoom"
+    if any(kw in normalized for kw in _CHIRP_KEYWORDS):
+        return False, "happy_chirp"
+    return False, None
 
 
 # --- Internal Helpers ---
@@ -402,6 +452,56 @@ def get_leaderboard(limit: int = 10) -> dict[str, Any]:
 # --- AI Chat ---
 
 
+@app.post("/api/pet/interact")
+def interact_with_pet(
+    body: InteractRequest,
+    current_user: dict[str, Any] = Depends(get_current_user),
+) -> dict[str, Any]:
+    """Handle direct tactile/HUD interactions with VOLT-7 on the stage."""
+    conn = get_connection()
+    try:
+        pet = _fetch_and_decay_pet(conn, current_user["id"])
+        kind = body.interaction
+
+        if kind == "status_scan":
+            reaction = (
+                f"*visor zoom* Fuel {pet['hunger']:.0f}% · "
+                f"Battery {pet['energy']:.0f}% · Mood {pet['mood']:.0f}% ({pet['expression']})"
+            )
+            return {
+                "pet": pet,
+                "interaction": kind,
+                "focus_face": True,
+                "reaction": reaction,
+            }
+
+        mood_deltas = {"pet": 3.0, "tickle": 4.0, "boop": 2.0}
+        now = utc_now_iso()
+        pet["mood"] = clamp_stat(float(pet["mood"]) + mood_deltas[kind])
+        pet["last_updated"] = now
+        pet["expression"] = derive_expression(pet)
+
+        conn.execute(
+            "UPDATE pets SET mood = ?, last_updated = ? WHERE id = ?",
+            (pet["mood"], pet["last_updated"], pet["id"]),
+        )
+        conn.commit()
+
+        reactions = {
+            "pet": f"*happy chime!* {pet['name']} leans into your hand (+3 Mood)!",
+            "tickle": f"*giggle-whir!* Core resonance tickles! (+4 Mood)",
+            "boop": f"*bzz-boing!* Antenna relay calibrated! (+2 Mood)",
+        }
+        return {
+            "pet": pet,
+            "interaction": kind,
+            "focus_face": False,
+            "reaction": reactions[kind],
+        }
+    finally:
+        conn.close()
+
+
 @app.post("/api/chat")
 def chat_with_pet(
     body: ChatRequest,
@@ -439,23 +539,48 @@ def chat_with_pet(
             )
         conn.commit()
 
+        focus_face, interaction_cue = _detect_chat_cue(user_message)
         return {
             "reply": reply_text,
             "used_gemini": used_gemini,
             "pet": pet,
             "chat_history": _fetch_recent_chat(conn, pet["id"]),
+            "focus_face": focus_face,
+            "interaction_cue": interaction_cue,
         }
 
 
 # --- Static Frontend Hosting ---
 
+FRONTEND_DIST_DIR = FRONTEND_DIR / "dist"
+
+if (FRONTEND_DIST_DIR / "assets").exists():
+    app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIST_DIR / "assets")), name="assets")
+
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 
 
+def _resolve_index() -> Path:
+    dist_index = FRONTEND_DIST_DIR / "index.html"
+    if dist_index.exists():
+        return dist_index
+    return FRONTEND_DIR / "index.html"
+
+
 @app.get("/")
 def serve_index() -> FileResponse:
-    index_path = FRONTEND_DIR / "index.html"
+    index_path = _resolve_index()
+    if not index_path.exists():
+        raise HTTPException(status_code=404, detail="Frontend index.html not found.")
+    return FileResponse(str(index_path))
+
+
+@app.get("/{full_path:path}")
+def serve_spa(full_path: str) -> FileResponse:
+    if full_path.startswith(("api/", "api", "assets/", "static/")):
+        raise HTTPException(status_code=404, detail="Not found.")
+    index_path = _resolve_index()
     if not index_path.exists():
         raise HTTPException(status_code=404, detail="Frontend index.html not found.")
     return FileResponse(str(index_path))

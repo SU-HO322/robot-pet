@@ -18,6 +18,10 @@ env/
 *.sqlite3
 data/
 
+# Node / Vite
+node_modules/
+frontend/node_modules/
+
 # OS & Editors
 .DS_Store
 Thumbs.db

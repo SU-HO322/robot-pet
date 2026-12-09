@@ -1,0 +1,396 @@
+.robot-stage-viewport {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  border-radius: var(--radius-md);
+  background-color: var(--color-1);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 900px;
+}
+
+.robot-stage-viewport canvas {
+  max-width: 100% !important;
+}
+
+.robot-stage-viewport.is-zoomed {
+  border-color: var(--color-2);
+  box-shadow: var(--shadow-md), var(--shadow-sm);
+}
+
+.stage-toolbar {
+  position: absolute;
+  top: var(--space-4);
+  left: var(--space-4);
+  right: var(--space-4);
+  z-index: 6;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.stage-toolbar-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  pointer-events: auto;
+}
+
+.stage-toolbar > .stage-control-btn {
+  pointer-events: auto;
+}
+
+.stage-control-btn {
+  padding: var(--space-1) var(--space-5);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background-color: rgba(22, 22, 22, 0.86);
+  backdrop-filter: blur(10px);
+  color: var(--color-4);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: var(--lh-xs);
+  cursor: pointer;
+  transition: var(--duration-slow-transform), var(--duration-slow-surface);
+}
+
+.stage-control-btn:hover {
+  border-color: var(--color-2);
+  color: var(--color-5);
+}
+
+.stage-control-btn.is-active {
+  background-color: var(--color-2);
+  border-color: var(--color-2);
+  color: var(--color-1);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+.stage-speech-bubble {
+  position: absolute;
+  top: 54px;
+  right: var(--space-4);
+  max-width: 72%;
+  z-index: 6;
+  padding: var(--space-2) var(--space-6);
+  border-radius: var(--radius-md);
+  background-color: rgba(22, 22, 22, 0.92);
+  border: 1px solid var(--border-accent);
+  color: var(--color-5);
+  font-size: var(--text-xs);
+  line-height: var(--lh-xs);
+  box-shadow: var(--shadow-sm);
+  animation: bubbleReveal 0.35s var(--ease-askane);
+}
+
+@keyframes bubbleReveal {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.stage-hud-pills {
+  position: absolute;
+  bottom: var(--space-4);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 92%;
+}
+
+.stage-loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-4);
+  font-size: var(--text-sm);
+}
+
+/* ==========================================================================
+   CSS 3D Full-Body Lightweight Fallback Robot (Askane 5-Color Palette)
+   ========================================================================== */
+.css3d-scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.65s var(--ease-askane);
+}
+
+.css3d-scene.is-zoomed {
+  transform: scale(1.68) translateY(34px);
+}
+
+.css3d-rig {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--bot-rx, 0deg)) rotateY(var(--bot-ry, 0deg));
+  animation: cssBotFloat 3.2s var(--ease-askane) infinite;
+  z-index: 2;
+}
+
+.css3d-scene.expr-ecstatic .css3d-rig,
+.css3d-scene.expr-excited .css3d-rig {
+  animation: cssBotExcited 1.4s var(--ease-askane) infinite;
+}
+
+.css3d-scene.expr-sleepy .css3d-rig,
+.css3d-scene.expr-tired .css3d-rig {
+  animation: cssBotSleepy 4.6s var(--ease-askane) infinite;
+}
+
+.css3d-scene.react-feed .css3d-rig {
+  animation: cssReactBounce 0.65s var(--ease-askane);
+}
+
+.css3d-scene.react-charge .css3d-rig {
+  animation: cssReactCharge 0.85s var(--ease-askane);
+}
+
+.css3d-scene.react-play .css3d-rig {
+  animation: cssReactSpin 0.85s var(--ease-askane);
+}
+
+.css3d-scene.react-pet .css3d-rig,
+.css3d-scene.react-boop .css3d-rig,
+.css3d-scene.react-tickle .css3d-rig {
+  animation: cssReactBounce 0.55s var(--ease-askane);
+}
+
+@keyframes cssBotFloat {
+  0%, 100% { transform: rotateX(var(--bot-rx, 0deg)) rotateY(var(--bot-ry, 0deg)) translateY(0px); }
+  50% { transform: rotateX(var(--bot-rx, 0deg)) rotateY(var(--bot-ry, 0deg)) translateY(-10px); }
+}
+
+@keyframes cssBotExcited {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-12px) rotate(-3deg); }
+  75% { transform: translateY(-10px) rotate(3deg); }
+}
+
+@keyframes cssBotSleepy {
+  0%, 100% { transform: translateY(4px) rotate(-2deg); }
+  50% { transform: translateY(-2px) rotate(2deg); }
+}
+
+@keyframes cssReactBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-18px) scale(1.05); }
+}
+
+@keyframes cssReactCharge {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-24px); }
+}
+
+@keyframes cssReactSpin {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(360deg); }
+}
+
+.css3d-head {
+  position: relative;
+  width: 126px;
+  height: 92px;
+  padding: 0;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--color-5);
+  background: linear-gradient(155deg, var(--color-5), var(--color-4));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+}
+
+.css3d-antenna {
+  position: absolute;
+  top: -24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px;
+  height: 22px;
+  background-color: var(--color-3);
+  border-radius: var(--radius-sm);
+}
+
+.css3d-antenna-orb {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-2);
+  box-shadow: var(--shadow-sm);
+}
+
+.css3d-ear {
+  position: absolute;
+  top: 28px;
+  width: 10px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-1);
+  border: 1px solid var(--color-3);
+}
+
+.css3d-ear.left { left: -10px; }
+.css3d-ear.right { right: -10px; }
+
+.css3d-visor {
+  width: 98px;
+  height: 60px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-1);
+  border: 1px solid var(--color-3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.css3d-eyes {
+  display: flex;
+  gap: 24px;
+  transform: translate(var(--eye-x, 0px), var(--eye-y, 0px));
+}
+
+.css3d-eye {
+  width: 14px;
+  height: 16px;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-5);
+  box-shadow: var(--shadow-sm);
+  animation: cssBlink 3.8s infinite;
+}
+
+.css3d-scene.expr-ecstatic .css3d-eye,
+.css3d-scene.expr-excited .css3d-eye,
+.css3d-scene.expr-hungry .css3d-eye,
+.css3d-scene.expr-critical .css3d-eye {
+  background-color: var(--color-2);
+}
+
+.css3d-scene.expr-sleepy .css3d-eye,
+.css3d-scene.expr-tired .css3d-eye {
+  height: 5px;
+  background-color: var(--color-3);
+}
+
+.css3d-scene.expr-sad .css3d-eye {
+  height: 10px;
+  background-color: var(--color-3);
+}
+
+@keyframes cssBlink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.12); }
+}
+
+.css3d-mouth {
+  width: 28px;
+  height: 5px;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-2);
+}
+
+.css3d-torso-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.css3d-torso {
+  width: 84px;
+  height: 68px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--color-5);
+  background: linear-gradient(160deg, var(--color-5), var(--color-4));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+}
+
+.css3d-core {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-2);
+  box-shadow: var(--shadow-sm);
+}
+
+.css3d-arm {
+  width: 14px;
+  height: 44px;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-4);
+  border: 1px solid var(--color-3);
+}
+
+.css3d-legs {
+  display: flex;
+  gap: var(--space-7);
+  margin-top: var(--space-1);
+}
+
+.css3d-leg {
+  width: 16px;
+  height: 26px;
+  background-color: var(--color-3);
+  border-radius: var(--radius-sm);
+  position: relative;
+}
+
+.css3d-boot {
+  position: absolute;
+  bottom: -6px;
+  left: -5px;
+  width: 26px;
+  height: 12px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-4);
+  border-bottom: 3px solid var(--color-2);
+}
+
+.css3d-pedestal {
+  position: relative;
+  width: 180px;
+  height: 28px;
+  margin-top: var(--space-4);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-1);
+  border: 1px solid var(--color-3);
+  box-shadow: var(--shadow-md);
+}
+
+.css3d-ring {
+  position: absolute;
+  inset: -6px -14px;
+  border-radius: var(--radius-lg);
+  border: 2px dashed var(--color-2);
+}
