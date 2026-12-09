@@ -13,8 +13,11 @@
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <!-- Cosmic Eclipse Starfield Backdrop -->
+  <!-- Cosmic Aurora & Starfield Backdrop -->
   <div class="cosmos-backdrop" aria-hidden="true">
+    <div class="aurora-glow aurora-cyan"></div>
+    <div class="aurora-glow aurora-violet"></div>
+    <div class="aurora-glow aurora-magenta"></div>
     <div class="stars-layer stars-sm"></div>
     <div class="stars-layer stars-md"></div>
     <div class="eclipse-horizon"></div>
@@ -40,7 +43,7 @@
 
     <!-- Auth Section -->
     <main id="auth-view" class="auth-view">
-      <section class="auth-card">
+      <section class="auth-card tilt-card">
         <div class="auth-hero">
           <div class="mini-bot-badge">VOLT-7 telemetry link</div>
           <h2>Adopt your AI robot pet</h2>
@@ -111,7 +114,7 @@
         <button id="dashboard-alert-close" class="alert-close" type="button" aria-label="Dismiss message">&times;</button>
       </div>
 
-      <section class="pet-stage-card">
+      <section class="pet-stage-card tilt-card">
         <div class="pet-header">
           <div class="pet-title-row">
             <h2 id="pet-name-display">VOLT-7</h2>
@@ -135,27 +138,64 @@
         </form>
 
         <div id="canvas-stage" class="canvas-stage" data-expression="happy">
-          <!-- Slow orbital Eclipse Corona Ring -->
+          <!-- 3D Orbital Rings & Floor Projection -->
           <div class="eclipse-corona" aria-hidden="true"></div>
+          <div class="orbit-ring-3d" aria-hidden="true"></div>
+          <div class="stage-floor-glow" aria-hidden="true"></div>
+
+          <!-- Stage Corner Controls & Speech Bubble -->
+          <button
+            id="face-zoom-btn"
+            class="stage-pill-btn"
+            type="button"
+            aria-pressed="false"
+            title="Zoom into VOLT-7's face"
+          >
+            Inspect face
+          </button>
+
+          <div id="pet-speech-bubble" class="pet-speech-bubble hidden" role="status" aria-live="polite"></div>
+
+          <!-- Rounded Face-Zoom HUD Overlay (visible when zoomed in) -->
+          <div id="face-zoom-hud" class="face-zoom-hud" aria-hidden="true">
+            <div class="hud-reticle"></div>
+            <div id="hud-telemetry-pills" class="hud-telemetry-pills"></div>
+          </div>
+
           <canvas id="pet-particles" width="380" height="320" aria-hidden="true"></canvas>
+
           <svg
             id="pet-svg"
             viewBox="0 0 320 280"
             class="pet-svg"
             data-expression="happy"
             role="img"
-            aria-label="Animated VOLT-7 Robot Pet"
+            aria-label="Interactive VOLT-7 Robot Pet — click head, antennae, or core to interact"
           >
             <defs>
-              <linearGradient id="chassis-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#141838" />
-                <stop offset="100%" stop-color="#05071b" />
+              <linearGradient id="chassis-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#334155" />
+                <stop offset="48%" stop-color="#1e293b" />
+                <stop offset="100%" stop-color="#090f24" />
               </linearGradient>
-              <radialGradient id="visor-bg" cx="50%" cy="40%" r="70%">
-                <stop offset="0%" stop-color="#080b26" />
-                <stop offset="100%" stop-color="#00001c" />
+              <linearGradient id="ear-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#475569" />
+                <stop offset="100%" stop-color="#0f172a" />
+              </linearGradient>
+              <radialGradient id="visor-bg" cx="45%" cy="35%" r="75%">
+                <stop offset="0%" stop-color="#0f1b3d" />
+                <stop offset="100%" stop-color="#020416" />
               </radialGradient>
-              <filter id="oled-glow" x="-30%" y="-30%" width="160%" height="160%">
+              <linearGradient id="visor-sheen-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="rgba(255,255,255,0)" />
+                <stop offset="45%" stop-color="rgba(255,255,255,0.16)" />
+                <stop offset="55%" stop-color="rgba(255,255,255,0.04)" />
+                <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+              </linearGradient>
+              <clipPath id="visor-clip">
+                <rect x="92" y="84" width="136" height="82" rx="18" />
+              </clipPath>
+              <filter id="oled-glow" x="-35%" y="-35%" width="170%" height="170%">
                 <feGaussianBlur stdDeviation="3.5" result="blur" />
                 <feMerge>
                   <feMergeNode in="blur" />
@@ -165,87 +205,128 @@
             </defs>
 
             <!-- Ground Shadow -->
-            <ellipse id="pet-shadow" cx="160" cy="254" rx="70" ry="12" fill="rgba(138, 173, 255, 0.28)" />
+            <ellipse id="pet-shadow" cx="160" cy="256" rx="74" ry="13" fill="rgba(56, 189, 248, 0.3)" />
 
             <g id="pet-rig">
-              <!-- Antennae -->
-              <g id="antenna-left-group">
-                <line id="antenna-left-stem" x1="120" y1="68" x2="104" y2="30" stroke="#dcebff" stroke-width="4.5" stroke-linecap="round" />
-                <circle id="antenna-left-halo" cx="102" cy="26" r="13" fill="rgba(138, 173, 255, 0.25)" />
-                <circle id="antenna-left" cx="102" cy="26" r="7.5" fill="#dcebff" filter="url(#oled-glow)" />
-              </g>
-              <g id="antenna-right-group">
-                <line id="antenna-right-stem" x1="200" y1="68" x2="216" y2="30" stroke="#dcebff" stroke-width="4.5" stroke-linecap="round" />
-                <circle id="antenna-right-halo" cx="218" cy="26" r="13" fill="rgba(138, 173, 255, 0.25)" />
-                <circle id="antenna-right" cx="218" cy="26" r="7.5" fill="#dcebff" filter="url(#oled-glow)" />
+              <!-- Hover Thruster Plumes -->
+              <g id="hover-thrusters" opacity="0.85">
+                <ellipse cx="132" cy="240" rx="14" ry="5" fill="rgba(56, 189, 248, 0.32)" />
+                <ellipse cx="188" cy="240" rx="14" ry="5" fill="rgba(56, 189, 248, 0.32)" />
               </g>
 
-              <!-- Side Ears / Bolts -->
-              <rect x="57" y="105" width="17" height="42" rx="7" fill="#141838" stroke="rgba(229, 229, 229, 0.45)" stroke-width="1.8" />
-              <rect x="246" y="105" width="17" height="42" rx="7" fill="#141838" stroke="rgba(229, 229, 229, 0.45)" stroke-width="1.8" />
-              <circle cx="65" cy="126" r="2.8" fill="#dcebff" />
-              <circle cx="255" cy="126" r="2.8" fill="#dcebff" />
-
-              <!-- Head / Chassis -->
-              <rect
-                id="chassis-frame"
-                x="74"
-                y="64"
-                width="172"
-                height="122"
-                rx="32"
-                fill="url(#chassis-grad)"
-                stroke="#dcebff"
-                stroke-width="3"
-              />
-
-              <!-- OLED Visor -->
-              <rect
-                id="visor-screen"
-                x="92"
-                y="84"
-                width="136"
-                height="82"
-                rx="18"
-                fill="url(#visor-bg)"
-                stroke="rgba(138, 173, 255, 0.4)"
-                stroke-width="1.8"
-              />
-              <ellipse id="visor-ambient" cx="160" cy="125" rx="56" ry="30" fill="rgba(138, 173, 255, 0.12)" />
-
-              <!-- Blush Cheeks (ecstatic / happy) -->
-              <g id="pet-cheeks" opacity="0.55">
-                <ellipse id="cheek-left" cx="110" cy="138" rx="9" ry="4.5" fill="#f472b6" />
-                <ellipse id="cheek-right" cx="210" cy="138" rx="9" ry="4.5" fill="#f472b6" />
+              <!-- Antennae (Interactive Hit Zone: boop) -->
+              <g id="antenna-left-group" class="pet-hitbox" data-hit="boop">
+                <line id="antenna-left-stem" x1="120" y1="68" x2="104" y2="30" stroke="#7dd3fc" stroke-width="4.5" stroke-linecap="round" />
+                <circle id="antenna-left-halo" cx="102" cy="26" r="14" fill="rgba(56, 189, 248, 0.28)" />
+                <circle id="antenna-left" cx="102" cy="26" r="7.5" fill="#38bdf8" filter="url(#oled-glow)" />
+                <circle cx="102" cy="26" r="18" fill="transparent" />
+              </g>
+              <g id="antenna-right-group" class="pet-hitbox" data-hit="boop">
+                <line id="antenna-right-stem" x1="200" y1="68" x2="216" y2="30" stroke="#7dd3fc" stroke-width="4.5" stroke-linecap="round" />
+                <circle id="antenna-right-halo" cx="218" cy="26" r="14" fill="rgba(56, 189, 248, 0.28)" />
+                <circle id="antenna-right" cx="218" cy="26" r="7.5" fill="#38bdf8" filter="url(#oled-glow)" />
+                <circle cx="218" cy="26" r="18" fill="transparent" />
               </g>
 
-              <!-- Eyes (manipulated dynamically per expression by pet_canvas.js) -->
-              <g id="pet-eyes" filter="url(#oled-glow)">
-                <g id="eye-left-group" transform="translate(130, 118)"></g>
-                <g id="eye-right-group" transform="translate(190, 118)"></g>
+              <!-- Side Ears / 3D Pods -->
+              <rect x="55" y="103" width="19" height="46" rx="9" fill="url(#ear-grad)" stroke="#64748b" stroke-width="2" />
+              <rect x="246" y="103" width="19" height="46" rx="9" fill="url(#ear-grad)" stroke="#64748b" stroke-width="2" />
+              <circle cx="64" cy="126" r="3.5" fill="#38bdf8" filter="url(#oled-glow)" />
+              <circle cx="256" cy="126" r="3.5" fill="#38bdf8" filter="url(#oled-glow)" />
+
+              <!-- Head / Chassis (Interactive Hit Zone: pet) -->
+              <g id="pet-head-hitbox" class="pet-hitbox" data-hit="pet">
+                <rect
+                  id="chassis-frame"
+                  x="74"
+                  y="64"
+                  width="172"
+                  height="122"
+                  rx="34"
+                  fill="url(#chassis-grad)"
+                  stroke="#38bdf8"
+                  stroke-width="3.2"
+                />
+                <!-- Top specular rim -->
+                <path
+                  d="M 104 68 L 216 68"
+                  stroke="rgba(255, 255, 255, 0.28)"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                />
+
+                <!-- OLED Visor -->
+                <rect
+                  id="visor-screen"
+                  x="92"
+                  y="84"
+                  width="136"
+                  height="82"
+                  rx="18"
+                  fill="url(#visor-bg)"
+                  stroke="#38bdf8"
+                  stroke-opacity="0.45"
+                  stroke-width="2"
+                />
+                <ellipse id="visor-ambient" cx="160" cy="125" rx="58" ry="32" fill="rgba(56, 189, 248, 0.14)" />
+
+                <!-- Blush Cheeks -->
+                <g id="pet-cheeks" opacity="0.55">
+                  <ellipse id="cheek-left" cx="110" cy="138" rx="9" ry="4.5" fill="#f472b6" />
+                  <ellipse id="cheek-right" cx="210" cy="138" rx="9" ry="4.5" fill="#f472b6" />
+                </g>
+
+                <!-- Eyes (tracked & animated by pet_canvas.js) -->
+                <g id="pet-eyes" filter="url(#oled-glow)">
+                  <g id="eye-left-group" transform="translate(130, 118)"></g>
+                  <g id="eye-right-group" transform="translate(190, 118)"></g>
+                </g>
+
+                <!-- Mouth / Waveform -->
+                <path
+                  id="pet-mouth"
+                  d="M 136 146 Q 160 158 184 146"
+                  fill="none"
+                  stroke="#38bdf8"
+                  stroke-width="4"
+                  stroke-linecap="round"
+                  filter="url(#oled-glow)"
+                />
+
+                <!-- Expression FX Overlays -->
+                <g id="pet-fx-layer"></g>
+
+                <!-- Animated Visor Glass Sheen -->
+                <g clip-path="url(#visor-clip)" pointer-events="none">
+                  <rect
+                    id="visor-sheen"
+                    x="40"
+                    y="64"
+                    width="54"
+                    height="120"
+                    transform="skewX(-22)"
+                    fill="url(#visor-sheen-grad)"
+                  />
+                </g>
               </g>
 
-              <!-- Mouth / Waveform -->
-              <path
-                id="pet-mouth"
-                d="M 136 146 Q 160 158 184 146"
-                fill="none"
-                stroke="#dcebff"
-                stroke-width="4"
-                stroke-linecap="round"
-                filter="url(#oled-glow)"
-              />
-
-              <!-- Expression FX Overlays -->
-              <g id="pet-fx-layer"></g>
-
-              <!-- Lower Body / Hover Core -->
-              <rect x="108" y="190" width="104" height="44" rx="16" fill="url(#chassis-grad)" stroke="rgba(229, 229, 229, 0.4)" stroke-width="2.5" />
-              <circle id="core-halo" cx="160" cy="212" r="16" fill="rgba(138, 173, 255, 0.25)" />
-              <circle id="core-led" cx="160" cy="212" r="10" fill="#dcebff" filter="url(#oled-glow)" />
-              <path id="hover-beam" d="M 124 238 L 196 238" stroke="#dcebff" stroke-width="3.5" stroke-linecap="round" opacity="0.7" />
+              <!-- Lower Body / Hover Core (Interactive Hit Zone: tickle) -->
+              <g id="pet-core-hitbox" class="pet-hitbox" data-hit="tickle">
+                <rect x="108" y="190" width="104" height="44" rx="18" fill="url(#chassis-grad)" stroke="#64748b" stroke-width="2.6" />
+                <circle id="core-halo" cx="160" cy="212" r="17" fill="rgba(52, 211, 153, 0.28)" />
+                <circle id="core-led" cx="160" cy="212" r="10" fill="#34d399" filter="url(#oled-glow)" />
+                <path id="hover-beam" d="M 124 238 L 196 238" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" opacity="0.75" />
+              </g>
             </g>
           </svg>
+        </div>
+
+        <!-- Tactile Interactive Pills -->
+        <div class="interact-pills" aria-label="Direct robot interactions">
+          <button class="pill-interact" data-interact="pet" type="button">&#128075; Pet visor</button>
+          <button class="pill-interact" data-interact="boop" type="button">&#9889; Boop antenna</button>
+          <button class="pill-interact" data-interact="tickle" type="button">&#10024; Tickle core</button>
+          <button class="pill-interact" data-interact="status_scan" type="button">&#128269; Status scan</button>
         </div>
 
         <!-- Telemetry Stats -->
@@ -312,7 +393,7 @@
       </section>
 
       <!-- AI Chat & Activity Column -->
-      <section class="chat-card">
+      <section class="chat-card tilt-card">
         <div class="chat-header">
           <div>
             <h3>Gemini neural link</h3>
@@ -323,12 +404,18 @@
 
         <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
 
+        <div class="quick-prompts" aria-label="Quick chat prompts">
+          <button class="prompt-chip" data-prompt="Status check! How are your sensors?" type="button">Status check</button>
+          <button class="prompt-chip" data-prompt="How is your battery level right now?" type="button">Battery level</button>
+          <button class="prompt-chip" data-prompt="Tell me something fun from your orbital days!" type="button">Orbital story</button>
+        </div>
+
         <form id="chat-form" class="chat-form">
           <input
             id="chat-input"
             type="text"
             maxlength="500"
-            placeholder="Say something to your robot pet..."
+            placeholder="Ask for status or say hi to VOLT-7..."
             aria-label="Message to your robot pet"
             required
           />

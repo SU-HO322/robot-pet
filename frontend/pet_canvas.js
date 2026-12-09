@@ -1,43 +1,44 @@
 /**
- * pet_canvas.js — SVG expression controller & HiDPI Canvas particle animator for VOLT-7.
+ * pet_canvas.js — Interactive SVG expression/eye-tracking/3D-zoom controller
+ * and HiDPI Canvas particle animator for VOLT-7.
  */
 (function (global) {
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   const EXPRESSION_THEMES = {
     ecstatic: {
-      color: "#86efac",
-      stroke: "#86efac",
-      halo: "rgba(134, 239, 172, 0.28)",
-      shadow: "rgba(134, 239, 172, 0.28)",
-      visorGlow: "rgba(134, 239, 172, 0.14)",
-      core: "#86efac",
+      color: "#34d399",
+      stroke: "#34d399",
+      halo: "rgba(52, 211, 153, 0.32)",
+      shadow: "rgba(52, 211, 153, 0.3)",
+      visorGlow: "rgba(52, 211, 153, 0.16)",
+      core: "#34d399",
       mouth: "M 130 142 Q 160 166 190 142",
-      cheekOpacity: "0.7",
+      cheekOpacity: "0.75",
       antRotateL: "-8",
       antRotateR: "8",
       eyeMode: "ecstatic",
     },
     happy: {
-      color: "#dcebff",
-      stroke: "#dcebff",
-      halo: "rgba(138, 173, 255, 0.28)",
-      shadow: "rgba(138, 173, 255, 0.26)",
-      visorGlow: "rgba(138, 173, 255, 0.12)",
-      core: "#86efac",
+      color: "#38bdf8",
+      stroke: "#38bdf8",
+      halo: "rgba(56, 189, 248, 0.28)",
+      shadow: "rgba(56, 189, 248, 0.28)",
+      visorGlow: "rgba(56, 189, 248, 0.14)",
+      core: "#34d399",
       mouth: "M 136 146 Q 160 160 184 146",
-      cheekOpacity: "0.45",
+      cheekOpacity: "0.5",
       antRotateL: "0",
       antRotateR: "0",
       eyeMode: "happy",
     },
     neutral: {
-      color: "#f5f5f5",
-      stroke: "rgba(229, 229, 229, 0.72)",
-      halo: "rgba(220, 235, 255, 0.18)",
-      shadow: "rgba(127, 157, 248, 0.18)",
-      visorGlow: "rgba(220, 235, 255, 0.06)",
-      core: "#dcebff",
+      color: "#7dd3fc",
+      stroke: "#60a5fa",
+      halo: "rgba(96, 165, 250, 0.22)",
+      shadow: "rgba(96, 165, 250, 0.2)",
+      visorGlow: "rgba(96, 165, 250, 0.09)",
+      core: "#38bdf8",
       mouth: "M 138 148 L 182 148",
       cheekOpacity: "0",
       antRotateL: "0",
@@ -47,9 +48,9 @@
     hungry: {
       color: "#fbbf24",
       stroke: "#f59e0b",
-      halo: "rgba(245, 158, 11, 0.24)",
-      shadow: "rgba(245, 158, 11, 0.2)",
-      visorGlow: "rgba(245, 158, 11, 0.1)",
+      halo: "rgba(251, 191, 36, 0.28)",
+      shadow: "rgba(249, 115, 22, 0.24)",
+      visorGlow: "rgba(251, 191, 36, 0.12)",
       core: "#f59e0b",
       mouth: "M 138 151 Q 149 144 160 151 Q 171 158 182 151",
       cheekOpacity: "0",
@@ -60,9 +61,9 @@
     sleepy: {
       color: "#a5b4fc",
       stroke: "#818cf8",
-      halo: "rgba(129, 140, 248, 0.18)",
-      shadow: "rgba(129, 140, 248, 0.15)",
-      visorGlow: "rgba(129, 140, 248, 0.07)",
+      halo: "rgba(129, 140, 248, 0.22)",
+      shadow: "rgba(129, 140, 248, 0.18)",
+      visorGlow: "rgba(129, 140, 248, 0.1)",
       core: "#6366f1",
       mouth: "M 152 150 A 8 5 0 1 0 168 150 A 8 5 0 1 0 152 150",
       cheekOpacity: "0",
@@ -73,9 +74,9 @@
     sad: {
       color: "#60a5fa",
       stroke: "#3b82f6",
-      halo: "rgba(96, 165, 250, 0.2)",
-      shadow: "rgba(96, 165, 250, 0.16)",
-      visorGlow: "rgba(96, 165, 250, 0.08)",
+      halo: "rgba(96, 165, 250, 0.22)",
+      shadow: "rgba(96, 165, 250, 0.18)",
+      visorGlow: "rgba(96, 165, 250, 0.1)",
       core: "#f59e0b",
       mouth: "M 136 156 Q 160 142 184 156",
       cheekOpacity: "0",
@@ -86,9 +87,9 @@
     critical: {
       color: "#f87171",
       stroke: "#ef4444",
-      halo: "rgba(239, 68, 68, 0.34)",
-      shadow: "rgba(239, 68, 68, 0.28)",
-      visorGlow: "rgba(239, 68, 68, 0.16)",
+      halo: "rgba(248, 113, 113, 0.36)",
+      shadow: "rgba(239, 68, 68, 0.32)",
+      visorGlow: "rgba(239, 68, 68, 0.18)",
       core: "#ef4444",
       mouth: "M 134 155 L 147 146 L 160 155 L 173 146 L 186 155",
       cheekOpacity: "0",
@@ -107,6 +108,14 @@
   let isBlinking = false;
   let lastAmbientSpawn = 0;
 
+  let eyeOffsetX = 0;
+  let eyeOffsetY = 0;
+  let targetEyeX = 0;
+  let targetEyeY = 0;
+  let zoomTimer = null;
+  let isZoomed = false;
+  let reactTimer = null;
+
   function svgEl(tag, attrs = {}) {
     const el = document.createElementNS(SVG_NS, tag);
     Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
@@ -124,6 +133,17 @@
     canvas.height = Math.round(rect.height * dpr);
     if (ctx) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+  }
+
+  function applyEyePosition() {
+    const leftGroup = document.getElementById("eye-left-group");
+    const rightGroup = document.getElementById("eye-right-group");
+    if (leftGroup) {
+      leftGroup.setAttribute("transform", `translate(${(130 + eyeOffsetX).toFixed(2)}, ${(118 + eyeOffsetY).toFixed(2)})`);
+    }
+    if (rightGroup) {
+      rightGroup.setAttribute("transform", `translate(${(190 + eyeOffsetX).toFixed(2)}, ${(118 + eyeOffsetY).toFixed(2)})`);
     }
   }
 
@@ -154,22 +174,22 @@
             "stroke-width": "5",
             "stroke-linecap": "round",
           }),
-          svgEl("circle", { cx: 0, cy: -11, r: 2.2, fill: "#fef08a" })
+          svgEl("circle", { cx: 0, cy: -11, r: 2.2, fill: "#fde047" })
         );
         break;
 
       case "happy":
         nodes.push(
           svgEl("rect", { x: -11, y: -12, width: 22, height: 24, rx: 11, fill: color }),
-          svgEl("circle", { cx: -3.5, cy: -4.5, r: 3.5, fill: "#ffffff", opacity: "0.9" }),
-          svgEl("circle", { cx: 4, cy: 3.5, r: 1.8, fill: "#ffffff", opacity: "0.6" })
+          svgEl("circle", { cx: -3.5, cy: -4.5, r: 3.5, fill: "#ffffff", opacity: "0.92" }),
+          svgEl("circle", { cx: 4, cy: 3.5, r: 1.8, fill: "#ffffff", opacity: "0.65" })
         );
         break;
 
       case "neutral":
         nodes.push(
           svgEl("rect", { x: -10, y: -9, width: 20, height: 18, rx: 8, fill: color }),
-          svgEl("circle", { cx: -3, cy: -3, r: 2.6, fill: "#ffffff", opacity: "0.8" })
+          svgEl("circle", { cx: -3, cy: -3, r: 2.6, fill: "#ffffff", opacity: "0.85" })
         );
         break;
 
@@ -214,7 +234,7 @@
           svgEl("path", {
             d: side === "left" ? "M -12 -8 L 11 -13" : "M -11 -13 L 12 -8",
             fill: "none",
-            stroke: "#04061e",
+            stroke: "#040822",
             "stroke-width": "6",
             "stroke-linecap": "round",
           })
@@ -248,6 +268,7 @@
     const theme = EXPRESSION_THEMES[currentExpression] || EXPRESSION_THEMES.neutral;
     leftGroup.replaceChildren(...buildEyeNodes("left", theme.eyeMode, theme.color));
     rightGroup.replaceChildren(...buildEyeNodes("right", theme.eyeMode, theme.color));
+    applyEyePosition();
   }
 
   function updateFxLayer(expression, theme) {
@@ -263,7 +284,7 @@
         }),
         svgEl("path", {
           d: "M 212 96 L 214 100 L 218 102 L 214 104 L 212 108 L 210 104 L 206 102 L 210 100 Z",
-          fill: "#86efac",
+          fill: "#6ee7b7",
         })
       );
     } else if (expression === "sleepy") {
@@ -384,6 +405,101 @@
     updateFxLayer(currentExpression, theme);
   }
 
+  function updateHudTelemetry(pet) {
+    const container = document.getElementById("hud-telemetry-pills");
+    if (!container || !pet) return;
+
+    const entries = [
+      `Fuel ${Math.round(pet.hunger)}%`,
+      `Battery ${Math.round(pet.energy)}%`,
+      `Mood ${Math.round(pet.mood)}%`,
+      `${pet.expression}`,
+    ];
+    const nodes = entries.map((text) => {
+      const span = document.createElement("span");
+      span.className = "hud-pill";
+      span.textContent = text;
+      return span;
+    });
+    container.replaceChildren(...nodes);
+  }
+
+  function zoomToFace(active, autoResetMs = 0) {
+    const stage = document.getElementById("canvas-stage");
+    const btn = document.getElementById("face-zoom-btn");
+    const hud = document.getElementById("face-zoom-hud");
+    if (!stage) return;
+
+    if (zoomTimer) {
+      clearTimeout(zoomTimer);
+      zoomTimer = null;
+    }
+
+    isZoomed = Boolean(active);
+    stage.classList.toggle("zoomed", isZoomed);
+
+    if (hud) {
+      hud.setAttribute("aria-hidden", String(!isZoomed));
+    }
+    if (btn) {
+      btn.setAttribute("aria-pressed", String(isZoomed));
+      btn.textContent = isZoomed ? "Reset view" : "Inspect face";
+    }
+
+    if (isZoomed) {
+      spawnParticle({
+        x: canvasW / 2,
+        y: canvasH * 0.44,
+        shape: "ring",
+        color: "#38bdf8",
+        size: 16,
+        maxRadius: 92,
+        decay: 0.03,
+      });
+    }
+
+    if (isZoomed && autoResetMs > 0) {
+      zoomTimer = setTimeout(() => {
+        zoomToFace(false);
+      }, autoResetMs);
+    }
+  }
+
+  function isFaceZoomed() {
+    return isZoomed;
+  }
+
+  function react(kind) {
+    const svg = document.getElementById("pet-svg");
+    if (svg) {
+      svg.classList.remove("react-pet", "react-boop", "react-tickle");
+      void svg.offsetWidth;
+      if (kind === "pet" || kind === "boop" || kind === "tickle") {
+        svg.classList.add(`react-${kind}`);
+        if (reactTimer) clearTimeout(reactTimer);
+        reactTimer = setTimeout(() => {
+          svg.classList.remove("react-pet", "react-boop", "react-tickle");
+        }, 700);
+      }
+    }
+
+    if (kind === "pet") {
+      isBlinking = true;
+      updateEyes();
+      setTimeout(() => {
+        isBlinking = false;
+        updateEyes();
+      }, 220);
+      burst("love");
+    } else if (kind === "boop") {
+      burst("charge");
+    } else if (kind === "tickle") {
+      burst("play");
+    } else if (kind === "status_scan") {
+      zoomToFace(true, 5000);
+    }
+  }
+
   function spawnParticle(opts) {
     particles.push(
       Object.assign(
@@ -456,8 +572,28 @@
       return;
     }
 
-    // Play (Holo-Fetch)
-    const colors = ["#a855f7", "#ec4899", "#4ade80", "#38bdf8"];
+    if (action === "love") {
+      const colors = ["#f472b6", "#fb7185", "#fde047", "#38bdf8"];
+      spawnParticle({ x: cx, y: cy - 10, shape: "ring", color: "#f472b6", size: 10, maxRadius: 76, decay: 0.03 });
+      for (let i = 0; i < 18; i++) {
+        const angle = (Math.PI * 2 * i) / 18 + Math.random() * 0.2;
+        const speed = 1.4 + Math.random() * 2.2;
+        spawnParticle({
+          x: cx + (Math.random() - 0.5) * 34,
+          y: cy - 14,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.3,
+          gravity: 0.02,
+          size: 4 + Math.random() * 3,
+          shape: i % 2 === 0 ? "star" : "circle",
+          color: colors[i % colors.length],
+          decay: 0.018,
+        });
+      }
+      return;
+    }
+
+    const colors = ["#a855f7", "#ec4899", "#34d399", "#38bdf8"];
     spawnParticle({ x: cx, y: cy, shape: "ring", color: "#ec4899", size: 10, maxRadius: 88, decay: 0.03 });
     for (let i = 0; i < 30; i++) {
       const angle = (Math.PI * 2 * i) / 30 + Math.random() * 0.22;
@@ -489,7 +625,7 @@
         gravity: 0,
         size: 3.5,
         shape: "star",
-        color: "#4ade80",
+        color: "#34d399",
         decay: 0.016,
       });
     } else if (currentExpression === "sleepy") {
@@ -590,6 +726,13 @@
   }
 
   function tickParticles(timestamp) {
+    // Smooth eye-tracking interpolation
+    eyeOffsetX += (targetEyeX - eyeOffsetX) * 0.16;
+    eyeOffsetY += (targetEyeY - eyeOffsetY) * 0.16;
+    if (Math.abs(targetEyeX - eyeOffsetX) > 0.02 || Math.abs(targetEyeY - eyeOffsetY) > 0.02) {
+      applyEyePosition();
+    }
+
     if (ctx && canvas) {
       ctx.clearRect(0, 0, canvasW, canvasH);
       maybeSpawnAmbient(timestamp || 0);
@@ -611,6 +754,51 @@
     requestAnimationFrame(tickParticles);
   }
 
+  function initPointerTracking() {
+    const stage = document.getElementById("canvas-stage");
+    const svg = document.getElementById("pet-svg");
+
+    if (stage && svg) {
+      stage.addEventListener("pointermove", (e) => {
+        const rect = stage.getBoundingClientRect();
+        const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+
+        targetEyeX = Math.max(-6, Math.min(6, nx * 6));
+        targetEyeY = Math.max(-4, Math.min(4, ny * 4));
+
+        if (!isZoomed) {
+          svg.style.setProperty("--bot-rx", `${(-ny * 8).toFixed(2)}deg`);
+          svg.style.setProperty("--bot-ry", `${(nx * 10).toFixed(2)}deg`);
+        }
+      });
+
+      stage.addEventListener("pointerleave", () => {
+        targetEyeX = 0;
+        targetEyeY = 0;
+        svg.style.setProperty("--bot-rx", "0deg");
+        svg.style.setProperty("--bot-ry", "0deg");
+      });
+    }
+
+    // Subtle 3D tilt on glass cards (respects reduced motion)
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    document.querySelectorAll(".tilt-card").forEach((card) => {
+      card.addEventListener("pointermove", (e) => {
+        if (e.pointerType === "touch") return;
+        const rect = card.getBoundingClientRect();
+        const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+        card.style.setProperty("--tilt-x", `${(-ny * 2.2).toFixed(2)}deg`);
+        card.style.setProperty("--tilt-y", `${(nx * 2.2).toFixed(2)}deg`);
+      });
+      card.addEventListener("pointerleave", () => {
+        card.style.setProperty("--tilt-x", "0deg");
+        card.style.setProperty("--tilt-y", "0deg");
+      });
+    });
+  }
+
   function init() {
     canvas = document.getElementById("pet-particles");
     if (canvas) {
@@ -621,11 +809,11 @@
     }
 
     setExpression(currentExpression);
+    initPointerTracking();
 
     setInterval(() => {
       if (currentExpression === "sleepy") return;
       if (currentExpression === "critical") {
-        // Brief warning flicker on critical state
         const eyes = document.getElementById("pet-eyes");
         if (!eyes) return;
         eyes.setAttribute("opacity", "0.3");
@@ -641,5 +829,13 @@
     }, 3600);
   }
 
-  global.PetCanvas = { init, setExpression, burst };
+  global.PetCanvas = {
+    init,
+    setExpression,
+    burst,
+    react,
+    zoomToFace,
+    isFaceZoomed,
+    updateHudTelemetry,
+  };
 })(window);

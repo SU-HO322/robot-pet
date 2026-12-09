@@ -1,5 +1,5 @@
 /**
- * app.js — Main dashboard controller, API sync, care actions, and Gemini chat UI.
+ * app.js — Main dashboard controller, API sync, tactile interactions, and Gemini chat UI.
  */
 (function () {
   const authView = document.getElementById("auth-view");
@@ -13,8 +13,11 @@
   const dashboardAlert = document.getElementById("dashboard-alert");
   const dashboardAlertText = document.getElementById("dashboard-alert-text");
   const dashboardAlertClose = document.getElementById("dashboard-alert-close");
+  const speechBubble = document.getElementById("pet-speech-bubble");
 
   let pollTimer = null;
+  let bubbleTimer = null;
+  let interactInFlight = false;
 
   function showAlert(message, variant = "error") {
     if (!dashboardAlert || !dashboardAlertText) return;
@@ -32,6 +35,19 @@
 
   function clearAlert() {
     showAlert("");
+  }
+
+  function showSpeechBubble(text, durationMs = 3800) {
+    if (!speechBubble || !text) return;
+    if (bubbleTimer) {
+      clearTimeout(bubbleTimer);
+      bubbleTimer = null;
+    }
+    speechBubble.textContent = text;
+    speechBubble.classList.remove("hidden");
+    bubbleTimer = setTimeout(() => {
+      speechBubble.classList.add("hidden");
+    }, durationMs);
   }
 
   async function apiFetch(url, options = {}) {
@@ -81,7 +97,7 @@
 
     const stats = [
       { key: "hunger", label: "Fuel", val: pet.hunger, fix: "Feed Byte-Berry" },
-      { key: "energy", label: "Energy", val: pet.energy, fix: "Solar Charge" },
+      { key: "energy", label: "Energy", val: pet.energy, fix: "Solar charge" },
       { key: "mood", label: "Mood", val: pet.mood, fix: "Play Holo-Fetch" },
     ];
 
@@ -140,6 +156,7 @@
     const updated = new Date(pet.last_updated).toLocaleTimeString();
     document.getElementById("last-updated-text").textContent = `Last telemetry sync: ${updated}`;
     window.PetCanvas.setExpression(pet.expression);
+    window.PetCanvas.updateHudTelemetry(pet);
   }
 
   function renderChat(messages) {
@@ -147,7 +164,7 @@
     if (!messages || messages.length === 0) {
       const empty = document.createElement("div");
       empty.className = "msg pet";
-      empty.textContent = "*chirp!* Neural link ready. Say hello to start chatting!";
+      empty.textContent = "*chirp!* Neural link ready. Say hello or ask for a status check!";
       chatMessages.appendChild(empty);
       return;
     }
@@ -238,11 +255,73 @@
       pollTimer = null;
     }
     clearAlert();
+    window.PetCanvas.zoomToFace(false);
     dashboardView.classList.add("hidden");
     userPill.classList.add("hidden");
     authView.classList.remove("hidden");
     if (authMessage) {
       window.AuthClient.showAuthError(authMessage);
+    }
+  }
+
+  async function triggerInteraction(kind) {
+    if (interactInFlight) return;
+    interactInFlight = true;
+    clearAlert();
+
+    window.PetCanvas.react(kind);
+    const pills = Array.from(document.querySelectorAll(".pill-interact"));
+    pills.forEach((p) => {
+      p.disabled = true;
+    });
+
+    try {
+      const data = await apiFetch("/api/pet/interact", {
+        method: "POST",
+        body: JSON.stringify({ interaction: kind }),
+      });
+      renderPet(data.pet);
+      if (data.focus_face) {
+        window.PetCanvas.zoomToFace(true, 5000);
+      }
+      if (data.reaction) {
+        showSpeechBubble(data.reaction, 4200);
+      }
+    } catch (err) {
+      showAlert(err.message || "Interaction failed.");
+    } finally {
+      interactInFlight = false;
+      pills.forEach((p) => {
+        p.disabled = false;
+      });
+    }
+  }
+
+  function initStageInteractions() {
+    document.querySelectorAll(".pet-hitbox").forEach((zone) => {
+      zone.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const kind = zone.dataset.hit || "pet";
+        triggerInteraction(kind);
+      });
+    });
+
+    document.querySelectorAll(".pill-interact").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        const kind = pill.dataset.interact || "pet";
+        triggerInteraction(kind);
+      });
+    });
+
+    const zoomBtn = document.getElementById("face-zoom-btn");
+    if (zoomBtn) {
+      zoomBtn.addEventListener("click", () => {
+        const nextZoom = !window.PetCanvas.isFaceZoomed();
+        window.PetCanvas.zoomToFace(nextZoom);
+        if (nextZoom) {
+          showSpeechBubble("*optical zoom* Close-up telemetry active!", 3200);
+        }
+      });
     }
   }
 
@@ -252,6 +331,11 @@
       feed: "Feeding...",
       charge: "Charging...",
       play: "Playing...",
+    };
+    const careReactions = {
+      feed: "*nom-beep!* Byte-Berry fuel absorbed!",
+      charge: "*bzzz-hum* Solar capacitors surging!",
+      play: "*wheee!* Holo-Fetch target locked!",
     };
 
     buttons.forEach((btn) => {
@@ -276,6 +360,7 @@
           renderPet(data.pet);
           renderCareLogs(data.care_logs);
           window.PetCanvas.burst(action);
+          showSpeechBubble(careReactions[action] || "*chirp!* Care complete!");
         } catch (err) {
           showAlert(err.message || "Could not complete care action.");
         } finally {
@@ -357,6 +442,15 @@
     const input = document.getElementById("chat-input");
     const sendBtn = document.getElementById("chat-send-btn");
 
+    document.querySelectorAll(".prompt-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const prompt = chip.dataset.prompt;
+        if (!prompt || input.disabled) return;
+        input.value = prompt;
+        form.requestSubmit();
+      });
+    });
+
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const message = input.value.trim();
@@ -388,6 +482,13 @@
         aiModeBadge.textContent = data.used_gemini ? "Gemini live" : "Offline fallback";
         aiModeBadge.classList.remove("live", "fallback");
         aiModeBadge.classList.add(data.used_gemini ? "live" : "fallback");
+
+        if (data.focus_face) {
+          window.PetCanvas.zoomToFace(true, 5500);
+          showSpeechBubble("*optical scan* Live telemetry locked!", 4200);
+        } else if (data.interaction_cue === "happy_chirp") {
+          window.PetCanvas.react("pet");
+        }
       } catch (err) {
         typingBubble.remove();
         optimisticUserBubble.remove();
@@ -475,6 +576,7 @@
     if (dashboardAlertClose) {
       dashboardAlertClose.addEventListener("click", clearAlert);
     }
+    initStageInteractions();
     initCareButtons();
     initRename();
     initChat();
