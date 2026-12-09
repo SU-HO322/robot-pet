@@ -10,13 +10,13 @@ from google.genai import types
 
 from pet_engine import build_fallback_reply, build_gemini_system_prompt
 
-from .config import GEMINI_API_KEY, GEMINI_MODEL
+from .config import AI_API_KEY, GEMINI_MODEL
 
 logger = logging.getLogger(__name__)
 
 
-def _is_gemini_configured() -> bool:
-    return bool(GEMINI_API_KEY) and GEMINI_API_KEY != "your_gemini_api_key_here"
+def _is_ai_configured() -> bool:
+    return bool(AI_API_KEY) and AI_API_KEY != "your_gemini_api_key_here"
 
 
 def generate_pet_reply(
@@ -30,13 +30,13 @@ def generate_pet_reply(
     Generate an in-character pet reply via Gemini API.
     Returns (reply_text, used_gemini_bool).
     """
-    if not _is_gemini_configured():
+    if not _is_ai_configured():
         return build_fallback_reply(pet, user_message), False
 
     system_prompt = build_gemini_system_prompt(
         pet=pet,
         owner_username=owner_username,
-        recent_care_logs=recent_care_logs,
+        recent_care_logs=recent_care_logs[:10],
     )
 
     history_lines = []
@@ -52,7 +52,7 @@ def generate_pet_reply(
     )
 
     try:
-        client = genai.Client(api_key=GEMINI_API_KEY)
+        client = genai.Client(api_key=AI_API_KEY)
         response = client.models.generate_content(
             model=GEMINI_MODEL,
             contents=prompt_text,

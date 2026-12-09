@@ -14,11 +14,11 @@ def build_gemini_system_prompt(
     recent_care_logs: list[dict[str, Any]] | None = None,
 ) -> str:
     """Build a dynamic system prompt reflecting the pet's current stats and recent care."""
-    logs_text = "None recorded yet."
+    logs_text = "None recorded yet (neglected—no recent care!)."
     if recent_care_logs:
         formatted = [
             f"- {CARE_LABELS.get(log['action'], log['action'])} at {log['created_at']}"
-            for log in recent_care_logs[:5]
+            for log in recent_care_logs[:10]
         ]
         logs_text = "\n".join(formatted)
 

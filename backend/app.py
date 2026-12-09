@@ -1,8 +1,9 @@
-"""FastAPI application and REST endpoints for TomoGPTchi."""
+"""FastAPI application and REST endpoints for TomoGPTchi (Supabase Postgres)."""
 
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
@@ -26,7 +27,8 @@ from .auth import (
     hash_password,
     verify_password,
 )
-from .database import get_connection, init_db, row_to_dict
+from .config import ALLOWED_ORIGINS
+from .database import get_connection, init_db
 from .gemini_service import generate_pet_reply
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
@@ -41,13 +43,13 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title="TomoGPTchi API",
     description="RoboFiesta Build Your Web (PS3) — AI Robot Pet Companion",
-    version="1.0.0",
+    version="2.0.0",
     lifespan=lifespan,
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=ALLOWED_ORIGINS or ["http://localhost:8000", "http://127.0.0.1:8000"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -58,13 +60,15 @@ app.add_middleware(
 
 
 class SignupRequest(BaseModel):
-    username: str = Field(..., min_length=3, max_length=24, pattern=r"^[a-zA-Z0-9_-]+$")
+    username: str | None = Field(default=None, min_length=3, max_length=24, pattern=r"^[a-zA-Z0-9_-]+$")
+    email: str | None = Field(default=None, min_length=3, max_length=120)
     password: str = Field(..., min_length=6, max_length=128)
     pet_name: str = Field(default=DEFAULT_PET_NAME, min_length=1, max_length=24)
 
 
 class LoginRequest(BaseModel):
-    username: str = Field(..., min_length=1, max_length=24)
+    username: str | None = Field(default=None, min_length=1, max_length=120)
+    email: str | None = Field(default=None, min_length=1, max_length=120)
     password: str = Field(..., min_length=1, max_length=128)
 
 
@@ -83,46 +87,132 @@ class ChatRequest(BaseModel):
 # --- Internal Helpers ---
 
 
+def _serialize_dt(value: Any) -> str | None:
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value.isoformat()
+    return str(value)
+
+
+def _serialize_pet(pet: dict[str, Any]) -> dict[str, Any]:
+    out = dict(pet)
+    for key in ("last_updated", "last_care_at", "created_at"):
+        if key in out:
+            out[key] = _serialize_dt(out[key])
+    return out
+
+
 def _fetch_and_decay_pet(conn: Any, user_id: int) -> dict[str, Any]:
-    row = conn.execute("SELECT * FROM pets WHERE user_id = ?", (user_id,)).fetchone()
+    with conn.cursor() as cur:
+        cur.execute("SELECT * FROM pets WHERE user_id = %s", (user_id,))
+        row = cur.fetchone()
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pet not found for this user.")
 
-    pet = dict(row)
+    pet = _serialize_pet(dict(row))
     decayed = calculate_decayed_stats(pet)
-    conn.execute(
-        """
-        UPDATE pets
-        SET hunger = ?, energy = ?, mood = ?, last_updated = ?
-        WHERE id = ?
-        """,
-        (decayed["hunger"], decayed["energy"], decayed["mood"], decayed["last_updated"], pet["id"]),
-    )
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            UPDATE pets
+            SET hunger = %s, energy = %s, mood = %s, last_updated = %s
+            WHERE id = %s
+            """,
+            (decayed["hunger"], decayed["energy"], decayed["mood"], decayed["last_updated"], pet["id"]),
+        )
     conn.commit()
-    return decayed
+    return _serialize_pet(decayed)
 
 
-def _fetch_recent_care_logs(conn: Any, pet_id: int, limit: int = 8) -> list[dict[str, Any]]:
-    rows = conn.execute(
-        "SELECT id, action, hunger_after, energy_after, mood_after, created_at "
-        "FROM care_logs WHERE pet_id = ? ORDER BY id DESC LIMIT ?",
-        (pet_id, limit),
-    ).fetchall()
-    return [dict(r) for r in rows]
+def _fetch_recent_care_logs(conn: Any, pet_id: int, limit: int = 10) -> list[dict[str, Any]]:
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT id, action, hunger_after, energy_after, mood_after, created_at
+            FROM care_log
+            WHERE pet_id = %s
+            ORDER BY id DESC
+            LIMIT %s
+            """,
+            (pet_id, limit),
+        )
+        rows = cur.fetchall()
+    return [
+        {**dict(r), "created_at": _serialize_dt(r["created_at"])}
+        for r in rows
+    ]
 
 
 def _fetch_recent_chat(conn: Any, pet_id: int, limit: int = 20) -> list[dict[str, Any]]:
-    rows = conn.execute(
-        "SELECT id, sender, message, created_at "
-        "FROM chat_messages WHERE pet_id = ? ORDER BY id DESC LIMIT ?",
-        (pet_id, limit),
-    ).fetchall()
-    return [dict(r) for r in reversed(rows)]
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT id, sender, message, created_at
+            FROM chat_messages
+            WHERE pet_id = %s
+            ORDER BY id DESC
+            LIMIT %s
+            """,
+            (pet_id, limit),
+        )
+        rows = cur.fetchall()
+    return [
+        {**dict(r), "created_at": _serialize_dt(r["created_at"])}
+        for r in reversed(rows)
+    ]
 
 
-# --- API Endpoints ---
+def _execute_care_action(user_id: int, action: str) -> dict[str, Any]:
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT * FROM pets WHERE user_id = %s", (user_id,))
+            row = cur.fetchone()
+        if row is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pet not found.")
+
+        updated = apply_care_action(_serialize_pet(dict(row)), action)
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE pets
+                SET hunger = %s, energy = %s, mood = %s, last_updated = %s,
+                    last_care_action = %s, last_care_at = %s
+                WHERE id = %s
+                """,
+                (
+                    updated["hunger"],
+                    updated["energy"],
+                    updated["mood"],
+                    updated["last_updated"],
+                    updated["last_care_action"],
+                    updated["last_care_at"],
+                    updated["id"],
+                ),
+            )
+            cur.execute(
+                """
+                INSERT INTO care_log (pet_id, action, hunger_after, energy_after, mood_after, created_at)
+                VALUES (%s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    updated["id"],
+                    action,
+                    updated["hunger"],
+                    updated["energy"],
+                    updated["mood"],
+                    updated["last_updated"],
+                ),
+            )
+        conn.commit()
+        care_logs = _fetch_recent_care_logs(conn, updated["id"])
+        return {"pet": _serialize_pet(updated), "care_logs": care_logs}
 
 
+# --- Health & Lore ---
+
+
+@app.get("/health")
 @app.get("/api/health")
 def health_check() -> dict[str, str]:
     return {"status": "ok", "app": "TomoGPTchi"}
@@ -133,75 +223,102 @@ def get_lore() -> dict[str, Any]:
     return {"default_name": DEFAULT_PET_NAME, "lore": PET_LORE}
 
 
+# --- Auth ---
+
+
 @app.post("/api/auth/signup", status_code=status.HTTP_201_CREATED)
 def signup(body: SignupRequest) -> dict[str, Any]:
-    username = body.username.strip()
+    raw_email = (body.email or "").strip().lower()
+    raw_username = (body.username or "").strip()
+
+    if not raw_email and not raw_username:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Username or email is required.")
+
+    username = raw_username or raw_email.split("@")[0][:24]
+    email = raw_email or f"{username.lower()}@tomogptchi.local"
     pet_name = body.pet_name.strip() or DEFAULT_PET_NAME
-    conn = get_connection()
-    try:
-        existing = conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone()
-        if existing:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Username is already taken.")
 
-        now = utc_now_iso()
-        pw_hash, salt = hash_password(body.password)
-        cur = conn.execute(
-            "INSERT INTO users (username, password_hash, salt, created_at) VALUES (?, ?, ?, ?)",
-            (username, pw_hash, salt, now),
-        )
-        user_id = cur.lastrowid
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id FROM users WHERE email = %s OR username = %s",
+                (email, username),
+            )
+            if cur.fetchone():
+                raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Username or email is already taken.")
 
-        cur_pet = conn.execute(
-            """
-            INSERT INTO pets (user_id, name, hunger, energy, mood, last_updated, created_at)
-            VALUES (?, ?, 85.0, 85.0, 85.0, ?, ?)
-            """,
-            (user_id, pet_name, now, now),
-        )
-        pet_id = cur_pet.lastrowid
-        conn.execute(
-            "INSERT INTO chat_messages (pet_id, sender, message, created_at) VALUES (?, 'pet', ?, ?)",
-            (pet_id, f"*chirp!* Hello {username}! I'm {pet_name}, your new robot companion!", now),
-        )
+            now = utc_now_iso()
+            pw_hash = hash_password(body.password)
+            cur.execute(
+                """
+                INSERT INTO users (email, username, password_hash, created_at)
+                VALUES (%s, %s, %s, %s)
+                RETURNING id
+                """,
+                (email, username, pw_hash, now),
+            )
+            user_id = cur.fetchone()["id"]
+
+            cur.execute(
+                """
+                INSERT INTO pets (user_id, name, hunger, energy, mood, last_updated, created_at)
+                VALUES (%s, %s, 85.0, 85.0, 85.0, %s, %s)
+                RETURNING id
+                """,
+                (user_id, pet_name, now, now),
+            )
+            pet_id = cur.fetchone()["id"]
+            cur.execute(
+                "INSERT INTO chat_messages (pet_id, sender, message, created_at) VALUES (%s, 'pet', %s, %s)",
+                (pet_id, f"*chirp!* Hello {username}! I'm {pet_name}, your new robot companion!", now),
+            )
         conn.commit()
 
         pet = _fetch_and_decay_pet(conn, user_id)
-        token = create_access_token(user_id, username)
+        token = create_access_token(user_id, username, email)
         return {
             "token": token,
-            "user": {"id": user_id, "username": username},
+            "user": {"id": user_id, "username": username, "email": email},
             "pet": pet,
         }
-    finally:
-        conn.close()
 
 
 @app.post("/api/auth/login")
 def login(body: LoginRequest) -> dict[str, Any]:
-    username = body.username.strip()
-    conn = get_connection()
-    try:
-        user_row = row_to_dict(
-            conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
-        )
-        if not user_row or not verify_password(body.password, user_row["password_hash"], user_row["salt"]):
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid username or password.")
+    identifier = (body.email or body.username or "").strip()
+    if not identifier:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Username or email is required.")
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT * FROM users WHERE email = %s OR username = %s",
+                (identifier.lower(), identifier),
+            )
+            user_row = cur.fetchone()
+
+        if not user_row or not verify_password(body.password, user_row["password_hash"]):
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials.")
 
         pet = _fetch_and_decay_pet(conn, user_row["id"])
-        token = create_access_token(user_row["id"], user_row["username"])
+        token = create_access_token(user_row["id"], user_row["username"], user_row["email"])
         return {
             "token": token,
-            "user": {"id": user_row["id"], "username": user_row["username"]},
+            "user": {
+                "id": user_row["id"],
+                "username": user_row["username"],
+                "email": user_row["email"],
+            },
             "pet": pet,
         }
-    finally:
-        conn.close()
+
+
+# --- Pet & Care ---
 
 
 @app.get("/api/pet")
 def get_pet_state(current_user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
-    conn = get_connection()
-    try:
+    with get_connection() as conn:
         pet = _fetch_and_decay_pet(conn, current_user["id"])
         care_logs = _fetch_recent_care_logs(conn, pet["id"])
         chat_history = _fetch_recent_chat(conn, pet["id"])
@@ -211,8 +328,6 @@ def get_pet_state(current_user: dict[str, Any] = Depends(get_current_user)) -> d
             "care_logs": care_logs,
             "chat_history": chat_history,
         }
-    finally:
-        conn.close()
 
 
 @app.post("/api/pet/care")
@@ -220,48 +335,22 @@ def perform_care_action(
     body: CareRequest,
     current_user: dict[str, Any] = Depends(get_current_user),
 ) -> dict[str, Any]:
-    conn = get_connection()
-    try:
-        row = conn.execute("SELECT * FROM pets WHERE user_id = ?", (current_user["id"],)).fetchone()
-        if row is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pet not found.")
+    return _execute_care_action(current_user["id"], body.action)
 
-        updated = apply_care_action(dict(row), body.action)
-        conn.execute(
-            """
-            UPDATE pets
-            SET hunger = ?, energy = ?, mood = ?, last_updated = ?, last_care_action = ?, last_care_at = ?
-            WHERE id = ?
-            """,
-            (
-                updated["hunger"],
-                updated["energy"],
-                updated["mood"],
-                updated["last_updated"],
-                updated["last_care_action"],
-                updated["last_care_at"],
-                updated["id"],
-            ),
-        )
-        conn.execute(
-            """
-            INSERT INTO care_logs (pet_id, action, hunger_after, energy_after, mood_after, created_at)
-            VALUES (?, ?, ?, ?, ?, ?)
-            """,
-            (
-                updated["id"],
-                body.action,
-                updated["hunger"],
-                updated["energy"],
-                updated["mood"],
-                updated["last_updated"],
-            ),
-        )
-        conn.commit()
-        care_logs = _fetch_recent_care_logs(conn, updated["id"])
-        return {"pet": updated, "care_logs": care_logs}
-    finally:
-        conn.close()
+
+@app.post("/api/feed")
+def feed_pet(current_user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+    return _execute_care_action(current_user["id"], "feed")
+
+
+@app.post("/api/charge")
+def charge_pet(current_user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+    return _execute_care_action(current_user["id"], "charge")
+
+
+@app.post("/api/play")
+def play_pet(current_user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+    return _execute_care_action(current_user["id"], "play")
 
 
 @app.post("/api/pet/rename")
@@ -273,14 +362,44 @@ def rename_pet(
     if not new_name:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Pet name cannot be empty.")
 
-    conn = get_connection()
-    try:
-        conn.execute("UPDATE pets SET name = ? WHERE user_id = ?", (new_name, current_user["id"]))
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("UPDATE pets SET name = %s WHERE user_id = %s", (new_name, current_user["id"]))
         conn.commit()
         pet = _fetch_and_decay_pet(conn, current_user["id"])
         return {"pet": pet}
-    finally:
-        conn.close()
+
+
+# --- Public Leaderboard ---
+
+
+@app.get("/api/leaderboard")
+def get_leaderboard(limit: int = 10) -> dict[str, Any]:
+    safe_limit = max(1, min(50, limit))
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT
+                    p.id,
+                    p.name AS pet_name,
+                    u.username AS owner,
+                    p.hunger,
+                    p.energy,
+                    p.mood,
+                    ROUND(((p.hunger + p.energy + p.mood) / 3.0)::numeric, 1) AS happiness_score
+                FROM pets p
+                JOIN users u ON u.id = p.user_id
+                ORDER BY happiness_score DESC, p.mood DESC
+                LIMIT %s
+                """,
+                (safe_limit,),
+            )
+            rows = cur.fetchall()
+    return {"leaderboard": [dict(r) for r in rows]}
+
+
+# --- AI Chat ---
 
 
 @app.post("/api/chat")
@@ -292,17 +411,17 @@ def chat_with_pet(
     if not user_message:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Message cannot be empty.")
 
-    conn = get_connection()
-    try:
+    with get_connection() as conn:
         pet = _fetch_and_decay_pet(conn, current_user["id"])
-        care_logs = _fetch_recent_care_logs(conn, pet["id"])
+        care_logs = _fetch_recent_care_logs(conn, pet["id"], limit=10)
         recent_chat = _fetch_recent_chat(conn, pet["id"])
 
         now_user = utc_now_iso()
-        conn.execute(
-            "INSERT INTO chat_messages (pet_id, sender, message, created_at) VALUES (?, 'user', ?, ?)",
-            (pet["id"], user_message, now_user),
-        )
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO chat_messages (pet_id, sender, message, created_at) VALUES (%s, 'user', %s, %s)",
+                (pet["id"], user_message, now_user),
+            )
 
         reply_text, used_gemini = generate_pet_reply(
             pet=pet,
@@ -313,10 +432,11 @@ def chat_with_pet(
         )
 
         now_pet = utc_now_iso()
-        conn.execute(
-            "INSERT INTO chat_messages (pet_id, sender, message, created_at) VALUES (?, 'pet', ?, ?)",
-            (pet["id"], reply_text, now_pet),
-        )
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO chat_messages (pet_id, sender, message, created_at) VALUES (%s, 'pet', %s, %s)",
+                (pet["id"], reply_text, now_pet),
+            )
         conn.commit()
 
         return {
@@ -325,8 +445,6 @@ def chat_with_pet(
             "pet": pet,
             "chat_history": _fetch_recent_chat(conn, pet["id"]),
         }
-    finally:
-        conn.close()
 
 
 # --- Static Frontend Hosting ---
