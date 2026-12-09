@@ -48,20 +48,10 @@ def _ensure_db() -> None:
         _db_initialized = True
 
 
-@asynccontextmanager
-async def lifespan(_app: FastAPI):
-    try:
-        _ensure_db()
-    except Exception as exc:
-        logger.error("Database initialization deferred: %s", exc)
-    yield
-
-
 app = FastAPI(
     title="TomoGPTchi API",
     description="RoboFiesta Build Your Web (PS3) — AI Robot Pet Companion",
     version="2.0.0",
-    lifespan=lifespan,
 )
 
 app.add_middleware(
