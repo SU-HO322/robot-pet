@@ -458,8 +458,7 @@ def interact_with_pet(
     current_user: dict[str, Any] = Depends(get_current_user),
 ) -> dict[str, Any]:
     """Handle direct tactile/HUD interactions with VOLT-7 on the stage."""
-    conn = get_connection()
-    try:
+    with get_connection() as conn:
         pet = _fetch_and_decay_pet(conn, current_user["id"])
         kind = body.interaction
 
@@ -481,10 +480,11 @@ def interact_with_pet(
         pet["last_updated"] = now
         pet["expression"] = derive_expression(pet)
 
-        conn.execute(
-            "UPDATE pets SET mood = ?, last_updated = ? WHERE id = ?",
-            (pet["mood"], pet["last_updated"], pet["id"]),
-        )
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE pets SET mood = %s, last_updated = %s WHERE id = %s",
+                (pet["mood"], pet["last_updated"], pet["id"]),
+            )
         conn.commit()
 
         reactions = {
@@ -498,8 +498,6 @@ def interact_with_pet(
             "focus_face": False,
             "reaction": reactions[kind],
         }
-    finally:
-        conn.close()
 
 
 @app.post("/api/chat")
