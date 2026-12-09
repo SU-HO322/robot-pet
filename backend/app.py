@@ -38,12 +38,22 @@ FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 logger = logging.getLogger(__name__)
 
 
+_db_initialized = False
+
+
+def _ensure_db() -> None:
+    global _db_initialized
+    if not _db_initialized:
+        init_db()
+        _db_initialized = True
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     try:
-        init_db()
+        _ensure_db()
     except Exception as exc:
-        logger.error("Database initialization failed on startup: %s", exc)
+        logger.error("Database initialization deferred: %s", exc)
     yield
 
 
