@@ -3,21 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TomoGPTchi — AI Robot Pet Companion</title>
+  <title>TomoGPTchi — VOLT-7 Orbital Companion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=Geist:wght@400;600;700&family=Rajdhani:wght@400;600;700&display=swap"
+    rel="stylesheet"
+  />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
+  <!-- Cosmic Eclipse Starfield Backdrop -->
+  <div class="cosmos-backdrop" aria-hidden="true">
+    <div class="stars-layer stars-sm"></div>
+    <div class="stars-layer stars-md"></div>
+    <div class="eclipse-horizon"></div>
+  </div>
+
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-eclipse" aria-hidden="true"></span>
         <div>
           <h1>TomoGPTchi</h1>
-          <p class="subtitle">VOLT-7 Orbital Companion &bull; RoboFiesta PS3</p>
+          <p class="subtitle">VOLT-7 orbital companion &bull; RoboFiesta PS3</p>
         </div>
       </div>
       <div class="topbar-actions">
-        <button id="lore-btn" class="btn btn-ghost" type="button">Lore</button>
+        <button id="lore-btn" class="btn btn-ghost" type="button">Lore &amp; specs</button>
         <div id="user-pill" class="user-pill hidden">
           <span id="username-display"></span>
           <button id="logout-btn" class="btn btn-ghost btn-sm" type="button">Log out</button>
@@ -29,8 +42,8 @@
     <main id="auth-view" class="auth-view">
       <section class="auth-card">
         <div class="auth-hero">
-          <div class="mini-bot-badge">VOLT-7 TELEMETRY LINK</div>
-          <h2>Adopt Your AI Robot Pet</h2>
+          <div class="mini-bot-badge">VOLT-7 telemetry link</div>
+          <h2>Adopt your AI robot pet</h2>
           <p>
             Keep your pocket telemetry bot fed, charged, and entertained.
             Stats decay in real time—even while you're logged out—and its Gemini AI
@@ -39,8 +52,8 @@
         </div>
 
         <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
-          <button id="tab-login" class="tab-btn active" type="button" role="tab" aria-selected="true">Log In</button>
-          <button id="tab-signup" class="tab-btn" type="button" role="tab" aria-selected="false">Sign Up</button>
+          <button id="tab-login" class="tab-btn active" type="button" role="tab" aria-selected="true">Log in</button>
+          <button id="tab-signup" class="tab-btn" type="button" role="tab" aria-selected="false">Sign up</button>
         </div>
 
         <form id="auth-form" class="auth-form" novalidate>
@@ -69,7 +82,7 @@
             />
           </label>
           <label id="pet-name-field" class="field hidden">
-            <span>Name Your Robot Pet</span>
+            <span>Name your robot pet</span>
             <input
               id="auth-pet-name"
               type="text"
@@ -78,15 +91,15 @@
             />
           </label>
           <p id="auth-error" class="error-msg hidden" role="alert"></p>
-          <button id="auth-submit-btn" class="btn btn-primary btn-full" type="submit">Log In</button>
+          <button id="auth-submit-btn" class="btn btn-primary btn-full" type="submit">Log in</button>
         </form>
 
         <div class="demo-box">
           <div>
-            <strong>Judge Instant Access</strong>
+            <strong>Instant judge access</strong>
             <p class="muted">Demo user: <code>demo</code> / <code>robofiesta2026</code></p>
           </div>
-          <button id="demo-login-btn" class="btn btn-accent" type="button">Demo Login</button>
+          <button id="demo-login-btn" class="btn btn-accent" type="button">Demo login</button>
         </div>
       </section>
     </main>
@@ -122,6 +135,8 @@
         </form>
 
         <div id="canvas-stage" class="canvas-stage" data-expression="happy">
+          <!-- Slow orbital Eclipse Corona Ring -->
+          <div class="eclipse-corona" aria-hidden="true"></div>
           <canvas id="pet-particles" width="380" height="320" aria-hidden="true"></canvas>
           <svg
             id="pet-svg"
@@ -133,12 +148,12 @@
           >
             <defs>
               <linearGradient id="chassis-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#273549" />
-                <stop offset="100%" stop-color="#141e30" />
+                <stop offset="0%" stop-color="#141838" />
+                <stop offset="100%" stop-color="#05071b" />
               </linearGradient>
               <radialGradient id="visor-bg" cx="50%" cy="40%" r="70%">
-                <stop offset="0%" stop-color="#0f172a" />
-                <stop offset="100%" stop-color="#060911" />
+                <stop offset="0%" stop-color="#080b26" />
+                <stop offset="100%" stop-color="#00001c" />
               </radialGradient>
               <filter id="oled-glow" x="-30%" y="-30%" width="160%" height="160%">
                 <feGaussianBlur stdDeviation="3.5" result="blur" />
@@ -150,26 +165,26 @@
             </defs>
 
             <!-- Ground Shadow -->
-            <ellipse id="pet-shadow" cx="160" cy="254" rx="70" ry="12" fill="rgba(56, 189, 248, 0.2)" />
+            <ellipse id="pet-shadow" cx="160" cy="254" rx="70" ry="12" fill="rgba(138, 173, 255, 0.28)" />
 
             <g id="pet-rig">
               <!-- Antennae -->
               <g id="antenna-left-group">
-                <line id="antenna-left-stem" x1="120" y1="68" x2="104" y2="30" stroke="#7dd3fc" stroke-width="5" stroke-linecap="round" />
-                <circle id="antenna-left-halo" cx="102" cy="26" r="13" fill="rgba(56, 189, 248, 0.22)" />
-                <circle id="antenna-left" cx="102" cy="26" r="7.5" fill="#38bdf8" filter="url(#oled-glow)" />
+                <line id="antenna-left-stem" x1="120" y1="68" x2="104" y2="30" stroke="#dcebff" stroke-width="4.5" stroke-linecap="round" />
+                <circle id="antenna-left-halo" cx="102" cy="26" r="13" fill="rgba(138, 173, 255, 0.25)" />
+                <circle id="antenna-left" cx="102" cy="26" r="7.5" fill="#dcebff" filter="url(#oled-glow)" />
               </g>
               <g id="antenna-right-group">
-                <line id="antenna-right-stem" x1="200" y1="68" x2="216" y2="30" stroke="#7dd3fc" stroke-width="5" stroke-linecap="round" />
-                <circle id="antenna-right-halo" cx="218" cy="26" r="13" fill="rgba(56, 189, 248, 0.22)" />
-                <circle id="antenna-right" cx="218" cy="26" r="7.5" fill="#38bdf8" filter="url(#oled-glow)" />
+                <line id="antenna-right-stem" x1="200" y1="68" x2="216" y2="30" stroke="#dcebff" stroke-width="4.5" stroke-linecap="round" />
+                <circle id="antenna-right-halo" cx="218" cy="26" r="13" fill="rgba(138, 173, 255, 0.25)" />
+                <circle id="antenna-right" cx="218" cy="26" r="7.5" fill="#dcebff" filter="url(#oled-glow)" />
               </g>
 
               <!-- Side Ears / Bolts -->
-              <rect x="57" y="105" width="17" height="42" rx="7" fill="#334155" stroke="#64748b" stroke-width="2" />
-              <rect x="246" y="105" width="17" height="42" rx="7" fill="#334155" stroke="#64748b" stroke-width="2" />
-              <circle cx="65" cy="126" r="3" fill="#94a3b8" />
-              <circle cx="255" cy="126" r="3" fill="#94a3b8" />
+              <rect x="57" y="105" width="17" height="42" rx="7" fill="#141838" stroke="rgba(229, 229, 229, 0.45)" stroke-width="1.8" />
+              <rect x="246" y="105" width="17" height="42" rx="7" fill="#141838" stroke="rgba(229, 229, 229, 0.45)" stroke-width="1.8" />
+              <circle cx="65" cy="126" r="2.8" fill="#dcebff" />
+              <circle cx="255" cy="126" r="2.8" fill="#dcebff" />
 
               <!-- Head / Chassis -->
               <rect
@@ -180,8 +195,8 @@
                 height="122"
                 rx="32"
                 fill="url(#chassis-grad)"
-                stroke="#38bdf8"
-                stroke-width="3.5"
+                stroke="#dcebff"
+                stroke-width="3"
               />
 
               <!-- OLED Visor -->
@@ -193,10 +208,10 @@
                 height="82"
                 rx="18"
                 fill="url(#visor-bg)"
-                stroke="#1e40af"
-                stroke-width="2"
+                stroke="rgba(138, 173, 255, 0.4)"
+                stroke-width="1.8"
               />
-              <ellipse id="visor-ambient" cx="160" cy="125" rx="56" ry="30" fill="rgba(56, 189, 248, 0.08)" />
+              <ellipse id="visor-ambient" cx="160" cy="125" rx="56" ry="30" fill="rgba(138, 173, 255, 0.12)" />
 
               <!-- Blush Cheeks (ecstatic / happy) -->
               <g id="pet-cheeks" opacity="0.55">
@@ -215,7 +230,7 @@
                 id="pet-mouth"
                 d="M 136 146 Q 160 158 184 146"
                 fill="none"
-                stroke="#38bdf8"
+                stroke="#dcebff"
                 stroke-width="4"
                 stroke-linecap="round"
                 filter="url(#oled-glow)"
@@ -225,10 +240,10 @@
               <g id="pet-fx-layer"></g>
 
               <!-- Lower Body / Hover Core -->
-              <rect x="108" y="190" width="104" height="44" rx="16" fill="url(#chassis-grad)" stroke="#475569" stroke-width="3" />
-              <circle id="core-halo" cx="160" cy="212" r="16" fill="rgba(34, 197, 94, 0.2)" />
-              <circle id="core-led" cx="160" cy="212" r="10" fill="#22c55e" filter="url(#oled-glow)" />
-              <path id="hover-beam" d="M 124 238 L 196 238" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" opacity="0.65" />
+              <rect x="108" y="190" width="104" height="44" rx="16" fill="url(#chassis-grad)" stroke="rgba(229, 229, 229, 0.4)" stroke-width="2.5" />
+              <circle id="core-halo" cx="160" cy="212" r="16" fill="rgba(138, 173, 255, 0.25)" />
+              <circle id="core-led" cx="160" cy="212" r="10" fill="#dcebff" filter="url(#oled-glow)" />
+              <path id="hover-beam" d="M 124 238 L 196 238" stroke="#dcebff" stroke-width="3.5" stroke-linecap="round" opacity="0.7" />
             </g>
           </svg>
         </div>
@@ -237,7 +252,7 @@
         <div class="stats-grid">
           <div id="stat-hunger-item" class="stat-item">
             <div class="stat-label">
-              <span>Hunger (Fuel)</span>
+              <span>Hunger (fuel)</span>
               <span class="stat-val-group">
                 <span id="stat-hunger-warn" class="stat-warn-tag hidden"></span>
                 <span id="stat-hunger-val" class="stat-val">0%</span>
@@ -250,7 +265,7 @@
 
           <div id="stat-energy-item" class="stat-item">
             <div class="stat-label">
-              <span>Energy (Battery)</span>
+              <span>Energy (battery)</span>
               <span class="stat-val-group">
                 <span id="stat-energy-warn" class="stat-warn-tag hidden"></span>
                 <span id="stat-energy-val" class="stat-val">0%</span>
@@ -263,7 +278,7 @@
 
           <div id="stat-mood-item" class="stat-item">
             <div class="stat-label">
-              <span>Mood (Core Joy)</span>
+              <span>Mood (core joy)</span>
               <span class="stat-val-group">
                 <span id="stat-mood-warn" class="stat-warn-tag hidden"></span>
                 <span id="stat-mood-val" class="stat-val">0%</span>
@@ -281,15 +296,15 @@
         <div class="care-actions">
           <button class="btn btn-care feed" data-action="feed" type="button">
             <span class="care-btn-label">&#9889; Feed Byte-Berry</span>
-            <small>+28 Fuel &bull; +6 Mood</small>
+            <small>+28 fuel &bull; +6 mood</small>
           </button>
           <button class="btn btn-care charge" data-action="charge" type="button">
-            <span class="care-btn-label">&#128267; Solar Charge</span>
-            <small>+32 Energy &bull; +5 Mood</small>
+            <span class="care-btn-label">&#128267; Solar charge</span>
+            <small>+32 energy &bull; +5 mood</small>
           </button>
           <button class="btn btn-care play" data-action="play" type="button">
             <span class="care-btn-label">&#127918; Play Holo-Fetch</span>
-            <small>+30 Mood &bull; -14 Energy</small>
+            <small>+30 mood &bull; -14 energy</small>
           </button>
         </div>
 
@@ -300,7 +315,7 @@
       <section class="chat-card">
         <div class="chat-header">
           <div>
-            <h3>Gemini Neural Link</h3>
+            <h3>Gemini neural link</h3>
             <p class="muted">Replies adapt to VOLT-7's live stats &amp; recent care</p>
           </div>
           <span id="ai-mode-badge" class="mode-badge">Server AI</span>
@@ -321,7 +336,7 @@
         </form>
 
         <div class="care-log-box">
-          <h4>Recent Care Telemetry</h4>
+          <h4>Recent care telemetry</h4>
           <ul id="care-log-list" class="care-log-list"></ul>
         </div>
       </section>
@@ -332,7 +347,7 @@
   <div id="lore-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="lore-title">
     <div class="modal-card">
       <div class="modal-header">
-        <h3 id="lore-title">VOLT-7 Lore &amp; Specs</h3>
+        <h3 id="lore-title">VOLT-7 lore &amp; specs</h3>
         <button id="close-lore-btn" class="btn btn-ghost btn-sm" type="button">Close</button>
       </div>
       <div id="lore-content" class="lore-content"></div>

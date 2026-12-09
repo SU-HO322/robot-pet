@@ -68,7 +68,7 @@
         tabLogin.setAttribute("aria-selected", "false");
         petNameField.classList.remove("hidden");
         passwordInput.setAttribute("autocomplete", "new-password");
-        submitBtn.textContent = "Create Account & Adopt";
+        submitBtn.textContent = "Create account & adopt";
       } else {
         tabLogin.classList.add("active");
         tabLogin.setAttribute("aria-selected", "true");
@@ -76,7 +76,7 @@
         tabSignup.setAttribute("aria-selected", "false");
         petNameField.classList.add("hidden");
         passwordInput.setAttribute("autocomplete", "current-password");
-        submitBtn.textContent = "Log In";
+        submitBtn.textContent = "Log in";
       }
     }
 
@@ -85,8 +85,8 @@
 
     async function submitCredentials(endpoint, payload, activeBtn, loadingLabel) {
       showAuthError("");
-      const defaultSubmitText = mode === "signup" ? "Create Account & Adopt" : "Log In";
-      const defaultDemoText = "Demo Login";
+      const defaultSubmitText = mode === "signup" ? "Create account & adopt" : "Log in";
+      const defaultDemoText = "Demo login";
 
       submitBtn.disabled = true;
       demoBtn.disabled = true;

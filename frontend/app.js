@@ -106,14 +106,14 @@
           itemEl.classList.add("stat-critical");
           criticalNeeds.push(`${label} (${fix})`);
           if (warnEl) {
-            warnEl.textContent = "CRITICAL";
+            warnEl.textContent = "Critical";
             warnEl.classList.remove("hidden");
           }
         } else if (pct <= 30) {
           itemEl.classList.add("stat-low");
           lowNeeds.push(`${label} (${fix})`);
           if (warnEl) {
-            warnEl.textContent = "LOW";
+            warnEl.textContent = "Low";
             warnEl.classList.remove("hidden");
           }
         } else if (warnEl) {
@@ -385,7 +385,7 @@
         typingBubble.remove();
         renderPet(data.pet);
         renderChat(data.chat_history);
-        aiModeBadge.textContent = data.used_gemini ? "Gemini Live" : "Offline Fallback";
+        aiModeBadge.textContent = data.used_gemini ? "Gemini live" : "Offline fallback";
         aiModeBadge.classList.remove("live", "fallback");
         aiModeBadge.classList.add(data.used_gemini ? "live" : "fallback");
       } catch (err) {
