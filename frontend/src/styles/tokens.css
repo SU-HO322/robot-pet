@@ -1,0 +1,78 @@
+/* ==========================================================================
+   Askane Dark-Mode Design System Tokens — TomoGPTchi
+   Colors strictly pinned to: #161616, #FF5D22, #9A9896, #F3F1EE, #FFFFFF.
+   ========================================================================== */
+:root {
+  /* Core Askane Palette */
+  --color-1: #161616;
+  --color-2: #FF5D22;
+  --color-3: #9A9896;
+  --color-4: #F3F1EE;
+  --color-5: #FFFFFF;
+
+  /* Derived Surface & Alpha Tokens (strictly from the 5-color palette) */
+  --surface-canvas: var(--color-1);
+  --surface-glass: rgba(22, 22, 22, 0.78);
+  --surface-elevated: rgba(243, 241, 238, 0.05);
+  --surface-elevated-hover: rgba(243, 241, 238, 0.09);
+  --surface-inset: rgba(22, 22, 22, 0.92);
+  --border-subtle: rgba(154, 152, 150, 0.28);
+  --border-strong: rgba(243, 241, 238, 0.45);
+  --border-accent: rgba(255, 93, 34, 0.55);
+  --highlight-top: rgba(255, 255, 255, 0.18);
+  --grid-line: rgba(243, 241, 238, 0.045);
+
+  /* Typography */
+  --font-sans: "Figtree", sans-serif;
+  --font-serif: "Instrument Serif", sans-serif;
+
+  --text-xs: 13px;
+  --text-sm: 15px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 68px;
+  --text-2xl: 95px;
+
+  --lh-xs: 16px;
+  --lh-sm: 22.12px;
+  --lh-base: 24px;
+  --lh-lg: 28.079px;
+  --lh-xl: 76.16px;
+  --lh-2xl: 90.7185px;
+
+  /* Spacing Scale (4px base grid) */
+  --space-1: 5px;
+  --space-2: 6px;
+  --space-3: 10px;
+  --space-4: 12px;
+  --space-5: 13px;
+  --space-6: 14px;
+  --space-7: 18px;
+  --space-8: 22px;
+  --space-9: 30px;
+  --space-10: 70px;
+  --space-11: 81px;
+  --space-12: 92px;
+  --space-13: 100px;
+  --space-14: 110px;
+
+  /* Border Radii (Pinned set: 8px, 18px, 150px) */
+  --radius-sm: 8px;
+  --radius-md: 18px;
+  --radius-lg: 150px;
+
+  /* Elevation */
+  --shadow-sm: rgba(255, 93, 34, 0.35) 0px 10px 30px 0px;
+  --shadow-md:
+    rgba(0, 0, 0, 0.45) 0px -14px 30px 0px inset,
+    rgba(255, 255, 255, 0.18) 0px 10px 24px 0px inset;
+
+  /* Motion */
+  --ease-askane: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duration-fast: all 0.18s var(--ease-askane);
+  --duration-base: opacity 0.3s;
+  --duration-slow-transform: transform 0.35s var(--ease-askane), box-shadow 0.35s;
+  --duration-slow-surface: background-color 0.45s, box-shadow 0.45s, -webkit-backdrop-filter 0.45s, backdrop-filter 0.45s;
+  --duration-slow-filter: filter 0.7s var(--ease-askane), opacity 0.7s var(--ease-askane);
+  --duration-slow-opacity: opacity 0.9s var(--ease-askane);
+}

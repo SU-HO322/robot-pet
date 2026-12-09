@@ -434,13 +434,35 @@ def chat_with_pet(
 
 # --- Static Frontend Hosting ---
 
+FRONTEND_DIST_DIR = FRONTEND_DIR / "dist"
+
+if (FRONTEND_DIST_DIR / "assets").exists():
+    app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIST_DIR / "assets")), name="assets")
+
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 
 
+def _resolve_index() -> Path:
+    dist_index = FRONTEND_DIST_DIR / "index.html"
+    if dist_index.exists():
+        return dist_index
+    return FRONTEND_DIR / "index.html"
+
+
 @app.get("/")
 def serve_index() -> FileResponse:
-    index_path = FRONTEND_DIR / "index.html"
+    index_path = _resolve_index()
+    if not index_path.exists():
+        raise HTTPException(status_code=404, detail="Frontend index.html not found.")
+    return FileResponse(str(index_path))
+
+
+@app.get("/{full_path:path}")
+def serve_spa(full_path: str) -> FileResponse:
+    if full_path.startswith(("api/", "api", "assets/", "static/")):
+        raise HTTPException(status_code=404, detail="Not found.")
+    index_path = _resolve_index()
     if not index_path.exists():
         raise HTTPException(status_code=404, detail="Frontend index.html not found.")
     return FileResponse(str(index_path))
