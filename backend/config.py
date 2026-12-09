@@ -1,4 +1,4 @@
-"""Server configuration loaded from environment variables."""
+"""Server configuration loaded from environment variables (backend/.env or process env)."""
 
 from __future__ import annotations
 
@@ -7,19 +7,34 @@ import secrets
 from pathlib import Path
 from dotenv import load_dotenv
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+BACKEND_DIR = Path(__file__).resolve().parent
+BASE_DIR = BACKEND_DIR.parent
+
+load_dotenv(BACKEND_DIR / ".env")
 load_dotenv(BASE_DIR / ".env")
 
-GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
+DATABASE_URL: str = os.getenv("DATABASE_URL", "").strip()
+
+AI_API_KEY: str = (
+    os.getenv("AI_API_KEY", "").strip()
+    or os.getenv("GEMINI_API_KEY", "").strip()
+)
 GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
 
 _env_jwt = os.getenv("JWT_SECRET", "").strip()
 JWT_SECRET: str = _env_jwt if _env_jwt else secrets.token_urlsafe(32)
 
-DATABASE_PATH: Path = Path(
-    os.getenv("DATABASE_PATH", str(BASE_DIR / "data" / "tomogptchi.db"))
-)
+FRONTEND_URL: str = os.getenv("FRONTEND_URL", "").strip()
 PORT: int = int(os.getenv("PORT", "8000"))
 
-DEMO_USERNAME: str = "demo"
-DEMO_PASSWORD: str = "robofiesta2026"
+ALLOWED_ORIGINS: list[str] = [
+    origin
+    for origin in [
+        FRONTEND_URL,
+        "http://localhost:3000",
+        "http://localhost:5173",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ]
+    if origin
+]
